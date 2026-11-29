@@ -255,7 +255,14 @@ async def saludo(estado: EstadoSupervisor) -> dict:
             for agente in agentes
         ]
         contenido = "¡Hola! Puedo ayudarte con:\n" + "\n".join(lineas)
-    return {"messages": [AIMessage(content=contenido)]}
+    return {
+        "messages": [AIMessage(content=contenido)],
+        "flujo": "saludo",
+        "agente": "ninguno",
+        "parada": "respuesta_saludo",
+        "iteraciones": 0,
+        "herramientas_usadas": [],
+    }
 
 
 def _entrada_supervisor(mensajes: list[BaseMessage]) -> str:
@@ -572,12 +579,22 @@ async def agente_remoto(estado: EstadoSupervisor, config) -> dict:
     )
     if not varios and not partes[0][1]:
         # Un solo agente y no contestó: solo el aviso claro, igual que antes.
-        return {"messages": [AIMessage(content=partes[0][0])]}
+        return {
+            "messages": [AIMessage(content=partes[0][0])],
+            "flujo": "delegar",
+            "parada": "agente_no_disponible",
+            "iteraciones": 0,
+        }
     contenido = (
         "\n\n".join(texto for texto, _ in partes)
         + f"\nMotivo de selección: {estado.get('motivo', 'Sin motivo informado.')}"
     )
-    return {"messages": [AIMessage(content=contenido)]}
+    return {
+        "messages": [AIMessage(content=contenido)],
+        "flujo": "delegar",
+        "parada": "respuesta_a2a" if all(respondio for _, respondio in partes) else "respuesta_parcial",
+        "iteraciones": 0,
+    }
 
 
 async def sin_agente(estado: EstadoSupervisor, config=None) -> dict:
@@ -593,7 +610,14 @@ async def sin_agente(estado: EstadoSupervisor, config=None) -> dict:
         f"No tengo un agente para eso. Puedo ayudarte con: {nombres}.\n"
         f"Motivo de selección: {motivo}"
     )
-    return {"messages": [AIMessage(content=respuesta)]}
+    return {
+        "messages": [AIMessage(content=respuesta)],
+        "flujo": "delegar",
+        "agente": "ninguno",
+        "parada": "sin_agente",
+        "iteraciones": 0,
+        "herramientas_usadas": [],
+    }
 
 
 grafo = StateGraph(EstadoSupervisor)

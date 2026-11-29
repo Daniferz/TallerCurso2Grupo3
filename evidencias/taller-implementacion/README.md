@@ -89,6 +89,7 @@ son el prompt de la terminal de quien ejecutó la prueba, no instrucciones de in
 |---|---|---|---|---|---|
 | HEROKU · 2026-11-18 a 23 | `/salud`, ficha y A2A de cada agente desplegado | 200 / ficha con URL pública / 401 sin clave / 200 con clave | Igual en Maleta, Entrenamiento y Sitios | `heroku/T11-*-heroku.txt`, `heroku/T15-HEROKU-pato-logs.md`, `heroku/T15-HEROKU-dani-acceso-parcial.txt` | — |
 | HEROKU · 2026-11-23 21:39 (Chile; los archivos dicen 2026-11-24 00:39 porque Heroku registra en UTC) | "¿Qué sitios turísticos puedo visitar en Valparaíso?" por el bot del grupo | El coordinador recibe por webhook, elige a Sitios y lo llama por A2A con su clave | Igual: `POST /telegram` 200, agente elegido Sitios, `[acceso] … PERMITIDO` en el agente | `heroku/T15-HEROKU-coordinador-cristian.txt`, `heroku/T15-HEROKU-cristian-acceso.txt` | Correlación de una misma pregunta en Heroku; ID e IP anonimizados |
+| HEROKU · 2026-11-29 | Presupuesto para 3 días en Pucón, 2 personas, estilo medio, vía `POST /chat` | Solicitud autenticada con HTTP 200; el registro identifica flujo y terminación | HTTP 200; flujo `presupuesto`, agente `ninguno`, terminación `respuesta_modelo`, 2 iteraciones | `heroku/TareaFinal-HEROKU-servicio-protegido.md` | IP, correo y request ID redactados |
 | HEROKU · 2026-11-23 | Bot del grupo por webhook con los computadores apagados | Responde cada agente y avisa fuera de catálogo | Igual | `heroku/Telegram/` (capturas 01 a 04) | Ver "Pendiente" abajo |
 
 ## Probado, pendiente y simulado

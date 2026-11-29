@@ -26,7 +26,7 @@ especialista corresponde y le delega el trabajo por A2A. El resultado vuelve al 
 | Delegación A2A | Implementada. Evidencia: [traza local correlacionada](evidencias/taller-implementacion/local/T02-traza-a2a-final.md), [preguntas multitema](evidencias/taller-implementacion/local/T07-varios-agentes.md) y [traza desplegada del coordinador y Cristian](evidencias/taller-implementacion/heroku/T15-HEROKU-coordinador-cristian.txt), junto con el [acceso A2A de Cristian](evidencias/taller-implementacion/heroku/T15-HEROKU-cristian-acceso.txt). |
 | Seguridad | El servicio rechaza solicitudes sin clave válida; ver [pruebas de acceso](evidencias/taller-implementacion/local/T15-LOCAL-a2a-accesos-agentes.txt). **Pendiente:** una prueba que confirme que una acción no autorizada no llega a ejecutar la herramienta. |
 | Resiliencia | Falla de Gemini controlada y respuesta HTTP 502: [evidencia](evidencias/taller-implementacion/local/falla-proveedor-gemini.md). También hay casos de agentes caídos en el [índice de evidencias](evidencias/taller-implementacion/README.md). |
-| Despliegue y registro | Heroku y el webhook están desplegados; los cambios recientes también están desplegados. La autorización del evaluador se coordina por vía privada. Los registros de pruebas están en `evidencias/taller-implementacion/heroku/`. |
+| Despliegue y registro | Heroku y el webhook están desplegados; la solicitud protegida y el registro de flujo/terminación están demostrados en [T05](evidencias/taller-implementacion/heroku/TareaFinal-HEROKU-servicio-protegido.md). La autorización del evaluador se coordina por vía privada. |
 
 ### Probar el servicio desplegado
 
