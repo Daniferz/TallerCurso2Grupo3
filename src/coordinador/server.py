@@ -61,10 +61,16 @@ class MensajeChat(BaseModel):
     conversacion_id: str | None = None
 
 
-async def _agente_elegido(conversacion_id: str) -> str:
-    """Agente que el supervisor eligió en el último turno de esa conversación."""
+async def _detalle_ejecucion(conversacion_id: str) -> dict:
+    """Resumen no sensible del flujo y su terminación en el último turno."""
     estado = await graph.aget_state({"configurable": {"thread_id": conversacion_id}})
-    return (estado.values or {}).get("agente") or "ninguno"
+    valores = estado.values or {}
+    return {
+        "agente": valores.get("agente") or "ninguno",
+        "flujo": valores.get("flujo") or "desconocido",
+        "terminacion": valores.get("parada") or "sin_dato",
+        "iteraciones": valores.get("iteraciones") or 0,
+    }
 
 
 FORMATO_CHAT = 'Envía JSON: {"texto": "tu pregunta", "conversacion_id": "opcional"}.'
@@ -94,9 +100,9 @@ def _leer_mensaje_chat(cuerpo: bytes) -> MensajeChat:
 
 @app.post("/chat")
 async def chat(request: Request):
-    """Recibe {texto, conversacion_id} y devuelve {respuesta}. Exige X-API-Key = CLAVE_COORDINADOR.
+    """Recibe {texto, conversacion_id} y devuelve respuesta más el resumen del flujo.
 
-    La clave la valida el middleware de crear_app, igual que en "/".
+    Exige X-API-Key = CLAVE_COORDINADOR; la clave la valida el middleware de crear_app.
     """
     datos = _leer_mensaje_chat(await request.body())
     texto = datos.texto.strip()
@@ -109,12 +115,40 @@ async def chat(request: Request):
     except Exception as error:
         # Una falla no se disfraza de respuesta: 502 con el motivo en una línea.
         motivo = f"El coordinador no pudo responder: {en_una_linea(error)}"
-        print(f"[chat] conversación {conversacion_id}: {motivo}", flush=True)
+        print(
+            f"[chat] conversación {conversacion_id} -> flujo: desconocido; "
+            f"agente: ninguno; terminación: error; {motivo}",
+            flush=True,
+        )
         return JSONResponse(status_code=502, content={"detail": motivo})
 
-    agente = await _agente_elegido(conversacion_id)
-    print(f"[chat] conversación {conversacion_id} -> agente: {agente}", flush=True)
-    return {"respuesta": respuesta, "conversacion_id": conversacion_id, "agente": agente}
+    try:
+        detalle = await _detalle_ejecucion(conversacion_id)
+    except Exception as error:
+        # Un fallo al leer el estado no debe borrar una respuesta que ya se generó.
+        print(
+            f"[chat] conversación {conversacion_id} -> no se pudo leer el flujo: "
+            f"{en_una_linea(error)}",
+            flush=True,
+        )
+        detalle = {
+            "agente": "desconocido",
+            "flujo": "desconocido",
+            "terminacion": "estado_no_disponible",
+            "iteraciones": 0,
+        }
+
+    print(
+        f"[chat] conversación {conversacion_id} -> flujo: {detalle['flujo']}; "
+        f"agente: {detalle['agente']}; terminación: {detalle['terminacion']}; "
+        f"iteraciones: {detalle['iteraciones']}",
+        flush=True,
+    )
+    return {
+        "respuesta": respuesta,
+        "conversacion_id": conversacion_id,
+        **detalle,
+    }
 
 
 @app.post("/telegram")

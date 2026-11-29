@@ -74,6 +74,7 @@ son el prompt de la terminal de quien ejecutó la prueba, no instrucciones de in
 |---|---|---|---|---|---|
 | LOCAL · 2026-11-23 | Una misma solicitud | Logs del bot, coordinador y agente relacionables | Correlación completa | `local/Telegram/T15-LOCAL-05-*`, `local/Telegram/T16-LOCAL-07-*` | — |
 | LOCAL · 2026-11-23 | `python main.py {agente|coordinador} "..." --saltos` | Nodos, herramientas y agente elegido | Igual | `local/T15-LOCAL-saltos-agentes-individuales.txt`, `local/T15-LOCAL-saltos-coordinador-rutas.txt` | — |
+| LOCAL · 2026-11-29 | `python scripts/probar_traza_a2a_final.py "¿Qué llevo en la maleta para Pucón 3 días en invierno?"` | Mostrar en una solicitud el encargo A2A, la respuesta del especialista y su uso | El coordinador envió la consulta a Maleta y usó la lista recibida en la respuesta final | `local/T02-traza-a2a-final.md` | Agentes locales de prueba; sin claves en la salida |
 
 ## 10. Reproducción desde la entrega
 
@@ -88,6 +89,7 @@ son el prompt de la terminal de quien ejecutó la prueba, no instrucciones de in
 |---|---|---|---|---|---|
 | HEROKU · 2026-11-18 a 23 | `/salud`, ficha y A2A de cada agente desplegado | 200 / ficha con URL pública / 401 sin clave / 200 con clave | Igual en Maleta, Entrenamiento y Sitios | `heroku/T11-*-heroku.txt`, `heroku/T15-HEROKU-pato-logs.md`, `heroku/T15-HEROKU-dani-acceso-parcial.txt` | — |
 | HEROKU · 2026-11-23 21:39 (Chile; los archivos dicen 2026-11-24 00:39 porque Heroku registra en UTC) | "¿Qué sitios turísticos puedo visitar en Valparaíso?" por el bot del grupo | El coordinador recibe por webhook, elige a Sitios y lo llama por A2A con su clave | Igual: `POST /telegram` 200, agente elegido Sitios, `[acceso] … PERMITIDO` en el agente | `heroku/T15-HEROKU-coordinador-cristian.txt`, `heroku/T15-HEROKU-cristian-acceso.txt` | Correlación de una misma pregunta en Heroku; ID e IP anonimizados |
+| HEROKU · 2026-11-29 | Presupuesto para 3 días en Pucón, 2 personas, estilo medio, vía `POST /chat` | Solicitud autenticada con HTTP 200; el registro identifica flujo y terminación | HTTP 200; flujo `presupuesto`, agente `ninguno`, terminación `respuesta_modelo`, 2 iteraciones | `heroku/TareaFinal-HEROKU-servicio-protegido.md` | IP, correo y request ID redactados |
 | HEROKU · 2026-11-23 | Bot del grupo por webhook con los computadores apagados | Responde cada agente y avisa fuera de catálogo | Igual | `heroku/Telegram/` (capturas 01 a 04) | Ver "Pendiente" abajo |
 
 ## Probado, pendiente y simulado
