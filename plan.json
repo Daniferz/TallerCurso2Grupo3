@@ -83,8 +83,8 @@
     {
       "id": "t03",
       "nombre": "Probar que el acceso no autorizado bloquea la herramienta antes de ejecutarla",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "en_curso",
+      "responsable": "Daniella Fernández",
       "depende_de": [],
       "criterio_pauta": ["Base obligatoria · Seguridad · 0,5"],
       "descripcion": "Ampliar la prueba de acceso existente con una herramienta instrumentada o función contadora. Demostrar el rechazo sin clave válida y que la herramienta protegida no se invoca. No cambiar autenticación si ya cumple. Aplicar AGENTS.md, regla 4: errores claros de una línea y sin stack trace.",
