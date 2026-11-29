@@ -77,7 +77,8 @@
       "archivos": ["tests/test_traza_a2a_final.py (nuevo)", "scripts/probar_traza_a2a_final.py (nuevo)", "src/coordinador/cliente.py", "src/coordinador/graph.py"],
       "entregables": ["Prueba offline del encargo, respuesta y uso", "Comando reproducible de la traza A2A"],
       "verificacion": ["pytest tests/test_traza_a2a_final.py pasa con el agente remoto sustituido.", "python scripts/probar_traza_a2a_final.py muestra encargo, respuesta y uso en una ejecución."],
-      "evidencia_esperada": "Traza correlacionada de una solicitud y su delegación A2A, sin claves."
+      "evidencia_esperada": "Traza correlacionada de una solicitud y su delegación A2A, sin claves.",
+      "evidencia": "pytest tests/test_traza_a2a_final.py pasa con A2A simulado; pytest completo: 105 passed y 2 avisos deprecados de FastAPI. La prueba verifica encargo, respuesta y uso en una misma ejecución; el script compila y queda listo para la demostración real con agentes de prueba autorizados. No se hizo llamada real a Gemini, Telegram o Heroku. T02 sigue en_curso hasta guardar esa demostración."
     },
     {
       "id": "t03",
