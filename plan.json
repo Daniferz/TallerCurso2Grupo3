@@ -111,8 +111,8 @@
     {
       "id": "t05",
       "nombre": "Demostrar servicio protegido y registro de ejecución en Heroku",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "en_curso",
+      "responsable": "Daniella Fernández",
       "depende_de": ["t01", "t02", "t03", "t04"],
       "criterio_pauta": ["Base obligatoria · Despliegue · 0,5"],
       "descripcion": "Manual: una persona con acceso a Heroku despliega la versión base si aún no está desplegada y hace una solicitud autenticada de prueba. Comprueba que el registro identifica el flujo y su terminación. Comparte el acceso de evaluación por vía privada; no guardes secretos en repo ni evidencia.",
