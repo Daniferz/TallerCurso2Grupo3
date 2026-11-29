@@ -19,11 +19,16 @@ def servidor(monkeypatch):
         llamadas.append((texto, conversacion_id))
         return f"[Agente de prueba] eco: {texto}"
 
-    async def agente_elegido(conversacion_id):
-        return "Agente de prueba"
+    async def detalle_ejecucion(conversacion_id):
+        return {
+            "agente": "Agente de prueba",
+            "flujo": "delegar",
+            "terminacion": "respuesta_a2a",
+            "iteraciones": 0,
+        }
 
     monkeypatch.setattr(server, "responder", responder)
-    monkeypatch.setattr(server, "_agente_elegido", agente_elegido)
+    monkeypatch.setattr(server, "_detalle_ejecucion", detalle_ejecucion)
     # Sin "with": no corre el arranque, así no se buscan agentes reales.
     return TestClient(server.app), llamadas, server
 
@@ -57,8 +62,27 @@ def test_chat_con_clave_responde_y_usa_la_conversacion(servidor):
         "respuesta": "[Agente de prueba] eco: rutina de pecho",
         "conversacion_id": "12345",
         "agente": "Agente de prueba",
+        "flujo": "delegar",
+        "terminacion": "respuesta_a2a",
+        "iteraciones": 0,
     }
     assert llamadas == [("rutina de pecho", "12345")]
+
+
+def test_chat_registra_flujo_y_terminacion(servidor, capsys):
+    cliente, _, _ = servidor
+    respuesta = cliente.post(
+        "/chat",
+        json={"texto": "¿Qué llevo para Pucón?", "conversacion_id": "registro-1"},
+        headers={"X-API-Key": CLAVE},
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["flujo"] == "delegar"
+    assert respuesta.json()["terminacion"] == "respuesta_a2a"
+    registro = capsys.readouterr().out
+    assert "[chat] conversación registro-1 -> flujo: delegar;" in registro
+    assert "terminación: respuesta_a2a; iteraciones: 0" in registro
 
 
 def test_chat_texto_vacio_es_422_con_mensaje_claro(servidor):

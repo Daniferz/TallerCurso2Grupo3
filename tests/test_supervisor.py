@@ -738,7 +738,7 @@ def test_delegacion_a2a_sigue_operativa_y_no_usa_herramientas_propias(monkeypatc
     assert estado["flujo"] == "delegar"
     assert estado["agente"] == "Maleta"
     assert estado["herramientas_usadas"] == []
-    assert estado["parada"] == ""
+    assert estado["parada"] == "respuesta_a2a"
 
 
 def test_siguiente_enruta_los_flujos_propios_y_la_delegacion(monkeypatch):

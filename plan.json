@@ -116,10 +116,11 @@
       "depende_de": ["t01", "t02", "t03", "t04"],
       "criterio_pauta": ["Base obligatoria · Despliegue · 0,5"],
       "descripcion": "Asegurar que POST /chat registre en una línea el flujo elegido, el agente (si aplica) y la condición de terminación, sin secretos. Probar localmente ese registro. Manual: una persona con acceso a Heroku despliega la versión base si aún no está desplegada y hace una solicitud autenticada de prueba; comprueba el mismo registro en los logs remotos. Comparte el acceso de evaluación por vía privada.",
-      "archivos": ["src/coordinador/server.py", "src/coordinador/graph.py", "tests/test_chat.py", "evidencias/taller-implementacion/heroku/TareaFinal-HEROKU-servicio-protegido.md (nuevo)"],
+      "archivos": ["src/coordinador/server.py", "src/coordinador/graph.py", "tests/test_chat.py", "tests/test_supervisor.py", "evidencias/taller-implementacion/heroku/TareaFinal-HEROKU-servicio-protegido.md (nuevo)"],
       "entregables": ["Registro de /chat con flujo y terminación", "Registro HEROKU con solicitud, fecha, resultado y flujo, sin secretos"],
       "verificacion": ["pytest tests/test_chat.py pasa con flujo y parada simulados.", "Una solicitud autorizada al servicio Heroku obtiene respuesta y los logs identifican el flujo y cómo terminó.", "La evidencia no contiene claves, tokens ni identificadores privados."],
       "evidencia_esperada": "Evidencia HEROKU correlacionada con el flujo; credenciales solo por canal privado.",
+      "evidencia": "2026-11-29 LOCAL: se añadieron flujo, terminación e iteraciones a la respuesta/log de /chat; pruebas TestClient cubren el registro y la delegación A2A informa su resultado terminal. pytest completo: 108 passed, 2 avisos deprecados de FastAPI. Pendiente solicitud autenticada y log correlacionado contra la versión final desplegada en Heroku.",
       "tipo": "mixta"
     },
     {
