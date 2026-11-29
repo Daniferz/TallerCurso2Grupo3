@@ -96,8 +96,8 @@
     {
       "id": "t04",
       "nombre": "Cerrar la prueba de fallo o timeout dentro del flujo principal",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "en_curso",
+      "responsable": "Daniella Fernández",
       "depende_de": ["t01"],
       "criterio_pauta": ["Base obligatoria · Resiliencia · 0,5"],
       "descripcion": "Provocar un fallo o timeout controlado en el flujo principal y completar solo el manejo que falte: mensaje claro, ningún resultado inventado y reintentos/ciclos limitados. Las llamadas de red mantienen timeout explícito y funciones de internet async, según AGENTS.md, reglas 2 y 3.",
