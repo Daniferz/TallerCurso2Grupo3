@@ -34,7 +34,7 @@
     "hecho",
     "bloqueado"
   ],
-  "como_trabajar": "La rama de esta entrega es entrega-final-curso2. Todas las tareas parten pendientes y por asignar; ninguna se ha iniciado. Tomar una tarea a la vez, asignarla y marcarla en_curso antes de programar. Respetar dependencias y las reglas vigentes para PR. Las pruebas automatizadas no llaman a Gemini ni a servicios reales: usar TestClient, dobles, transportes simulados o funciones reemplazadas. Las tareas manuales indican quién debe hacer la acción. Nunca guardar secretos en el repo, documentación, logs ni evidencias.",
+  "como_trabajar": "La rama de esta entrega es entrega-final-curso2. T01 quedó hecha por Daniella Fernández con evidencia; las tareas T02-T13 siguen pendientes y por asignar. Tomar una tarea a la vez, asignarla y marcarla en_curso antes de programar. Respetar dependencias y las reglas vigentes para PR. Las pruebas automatizadas no llaman a Gemini ni a servicios reales: usar TestClient, dobles, transportes simulados o funciones reemplazadas. Las tareas manuales indican quién debe hacer la acción. Nunca guardar secretos en el repo, documentación, logs ni evidencias.",
   "criterios_pauta": {
     "base": [
       "Base obligatoria · Agente principal: enrutamiento y ejecución · 1,0",
@@ -55,7 +55,7 @@
     {
       "id": "t01",
       "nombre": "Hacer que el agente principal enrute y ejecute dos trabajos distintos con ReAct acotado",
-      "estado": "en_curso",
+      "estado": "hecho",
       "responsable": "Daniella Fernández",
       "depende_de": [],
       "criterio_pauta": ["Base obligatoria · Agente principal: enrutamiento y ejecución · 1,0"],
@@ -63,7 +63,8 @@
       "archivos": ["src/coordinador/graph.py", "src/coordinador/prompts.py", "src/coordinador/tools.py (nuevo)", "tests/test_supervisor.py"],
       "entregables": ["Herramientas propias y ciclo de trabajo acotado del coordinador", "Prompts separados y pruebas de dos rutas más ReAct"],
       "verificacion": ["pytest tests/test_supervisor.py pasa con modelos/herramientas reemplazados, sin Gemini ni red.", "Dos entradas ejecutan rutas distintas y producen resultados observables.", "La prueba ReAct observa llamada, resultado, decisión siguiente y parada dentro del límite."],
-      "evidencia_esperada": "Pruebas y traza de ambos recorridos, incluida la llamada ReAct y su parada."
+      "evidencia_esperada": "Pruebas y traza de ambos recorridos, incluida la llamada ReAct y su parada.",
+      "evidencia": "pytest tests/test_supervisor.py: 30 passed sin Gemini ni red. Dos entradas toman rutas distintas: 'presupuesto' -> flujo_presupuesto (herramienta estimar_presupuesto, resultado con Total estimado $396.000, 2 iteraciones, parada respuesta_modelo) y 'preparativos' -> flujo_preparativos (checklist_documentos, parada respuesta_directa). Con un modelo que insiste en llamar la herramienta, el ciclo se corta en 4 iteraciones (parada limite_iteraciones) sin inventar montos. La delegación A2A sigue operativa: pregunta de equipaje -> [Maleta] con flujo delegar y sin herramientas propias. pytest completo: 104 passed. --diagrama muestra los nodos flujo_presupuesto y flujo_preparativos."
     },
     {
       "id": "t02",

@@ -1,4 +1,11 @@
-"""Supervisor LangGraph: elige uno o varios agentes del catálogo y delega por A2A."""
+"""Supervisor LangGraph: elige entre dos flujos propios y la delegación A2A.
+
+El mismo agente principal enruta cada pregunta a uno de sus dos flujos de
+trabajo propios (presupuesto y preparativos) o a los especialistas por A2A.
+El flujo de presupuesto es un ciclo ReAct acotado: el modelo decide llamar una
+herramienta, recibe el resultado, decide si sigue o responde y termina por una
+condición explícita (respuesta del modelo o límite de iteraciones).
+"""
 
 import asyncio
 import os
@@ -6,9 +13,16 @@ import re
 import uuid
 import unicodedata
 from html import escape
+from typing import Literal
 
 from dotenv import load_dotenv
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
+from langchain_core.messages import (
+    AIMessage,
+    BaseMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+)
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
@@ -23,8 +37,13 @@ from .prompts import (
     FRASES_PROTEGIDAS,
     LARGO_MAXIMO_MOTIVO,
     MOTIVO_POR_DEFECTO,
+    PROMPT_FLUJOS_PROPIOS,
+    PROMPT_PRESUPUESTO_REACT,
     PROMPT_SUPERVISOR,
+    TEXTO_LIMITE_PRESUPUESTO,
+    TEXTO_SIN_PRESUPUESTO,
 )
+from .tools import checklist_documentos, estimar_presupuesto
 
 
 load_dotenv()
@@ -35,9 +54,43 @@ if not os.getenv("GOOGLE_API_KEY"):
 MODELO = os.getenv("MODELO", "gemini-3.5-flash-lite")
 modelo = ChatGoogleGenerativeAI(model=MODELO)
 
-
 # Una pregunta puede tocar varios temas; como máximo se consulta a este número de agentes.
 MAXIMO_AGENTES = 3
+
+# Tope de vueltas del ciclo ReAct del flujo de presupuesto (una vuelta = una llamada al modelo).
+MAXIMO_ITERACIONES = 4
+
+# Flujos de trabajo propios del coordinador; "delegar" es la vía A2A de siempre.
+FLUJOS_PROPIOS = ("presupuesto", "preparativos")
+
+# Herramientas propias del coordinador; el flujo de presupuesto puede invocar
+# estimar_presupuesto en su ciclo ReAct y preparativos usa checklist_documentos.
+HERRAMIENTAS = {
+    "estimar_presupuesto": estimar_presupuesto,
+    "checklist_documentos": checklist_documentos,
+}
+
+# El flujo de presupuesto usa el modelo con herramientas; el resto de los nodos no.
+modelo_herramientas = modelo.bind_tools([estimar_presupuesto])
+
+
+class DatosViaje(BaseModel):
+    """Datos del viaje que el supervisor extrae para los flujos propios."""
+
+    destino: str = Field(default="", description="Ciudad o lugar del viaje, copiado de la persona.")
+    dias: int = Field(default=0, description="Cantidad de días del viaje; 0 si no lo dijo.")
+    personas: int = Field(default=0, description="Cantidad de personas que viajan; 0 si no lo dijo.")
+    estilo: str = Field(
+        default="",
+        description="Estilo de viaje para el presupuesto: mochilero, medio o comodo.",
+    )
+    tipo_viaje: str = Field(
+        default="",
+        description="Para preparativos: nacional o internacional; nacional si no lo dijo.",
+    )
+    con_menores: bool = Field(
+        default=False, description="True solo si la persona dice que viaja con menores de edad."
+    )
 
 
 class Consulta(BaseModel):
@@ -54,14 +107,25 @@ class Consulta(BaseModel):
 
 
 class Decision(BaseModel):
-    """Selección estructurada del supervisor: ninguno, uno o varios agentes."""
+    """Selección estructurada del supervisor: flujo propio o agentes del catálogo."""
 
+    flujo: Literal["delegar", "presupuesto", "preparativos"] = Field(
+        default="delegar",
+        description=(
+            "Camino de la pregunta: 'presupuesto' o 'preparativos' para un flujo propio "
+            "del coordinador; 'delegar' para los agentes del catálogo."
+        ),
+    )
     consultas: list[Consulta] = Field(
         default_factory=list,
         description=(
             "Un elemento por cada agente que debe responder una parte de la pregunta actual; "
-            "lista vacía si ningún agente del catálogo aplica."
+            "lista vacía si ningún agente del catálogo aplica o si se eligió un flujo propio."
         ),
+    )
+    datos_viaje: DatosViaje = Field(
+        default_factory=DatosViaje,
+        description="Datos del viaje para el flujo propio elegido.",
     )
     motivo: str = Field(description="Motivo breve de la selección, en una frase.")
 
@@ -75,13 +139,21 @@ modelo_decision = modelo.with_structured_output(Decision)
 
 
 class EstadoSupervisor(MessagesState, total=False):
-    """Estado conversacional más la decisión de enrutamiento del supervisor."""
+    """Estado conversacional más la decisión de enrutamiento y la traza del flujo."""
 
     # Nombres elegidos separados por coma, o "ninguno" (lo leen /chat y --saltos).
     agente: str
     motivo: str
     # [{"agente": nombre, "pregunta": parte de la pregunta}]; vacía si no aplica ninguno.
     consultas: list[dict]
+    # "delegar", "presupuesto" o "preparativos": el camino elegido para esta pregunta.
+    flujo: str
+    # Datos del viaje extraídos para el flujo propio.
+    datos_viaje: dict
+    # Traza del ciclo ReAct: vueltas del modelo, herramientas usadas y condición de parada.
+    iteraciones: int
+    herramientas_usadas: list[dict]
+    parada: str
 
 
 def _texto(mensaje: BaseMessage) -> str:
@@ -107,7 +179,9 @@ def _prompt_catalogo(agentes: list[AgenteDescubierto]) -> str:
         "</agente>"
         for agente in agentes
     )
-    return PROMPT_SUPERVISOR.format(catalogo=fichas or "No hay agentes disponibles.")
+    catalogo = PROMPT_SUPERVISOR.format(catalogo=fichas or "No hay agentes disponibles.")
+    # Los dos flujos propios se explican en un bloque aparte, también fuera del código.
+    return f"{catalogo}\n\n{PROMPT_FLUJOS_PROPIOS}"
 
 
 def _es_saludo(texto: str) -> bool:
@@ -228,11 +302,9 @@ def motivo_seguro(motivo: str, agentes: list[AgenteDescubierto]) -> str:
 
 
 async def supervisor(estado: EstadoSupervisor) -> dict:
-    """Elige con salida estructurada a partir de las fichas descubiertas."""
+    """Elige con salida estructurada entre los dos flujos propios y la delegación A2A."""
     agentes = await descubrir()
     entrada = _entrada_supervisor(estado["messages"])
-    if not agentes:
-        return {"agente": "ninguno", "consultas": [], "motivo": "No hay agentes disponibles."}
 
     try:
         decision = await modelo_decision.ainvoke(
@@ -247,17 +319,50 @@ async def supervisor(estado: EstadoSupervisor) -> dict:
             f"el coordinador no pudo evaluar la pregunta: {en_una_linea(error)}"
         ) from None
 
+    motivo = motivo_seguro(decision.motivo, agentes)
+    if decision.flujo in FLUJOS_PROPIOS:
+        # Flujo propio: no se delega a ningún agente y se parte sin traza previa.
+        return {
+            "flujo": decision.flujo,
+            "agente": "ninguno",
+            "consultas": [],
+            "datos_viaje": decision.datos_viaje.model_dump(),
+            "motivo": motivo,
+            "iteraciones": 0,
+            "herramientas_usadas": [],
+            "parada": "",
+        }
+
+    if not agentes:
+        return {
+            "flujo": "delegar",
+            "agente": "ninguno",
+            "consultas": [],
+            "motivo": "No hay agentes disponibles.",
+            "iteraciones": 0,
+            "herramientas_usadas": [],
+            "parada": "",
+        }
+
     consultas = consultas_validas(decision, agentes, _texto(estado["messages"][-1]))
     if decision.consultas and not consultas:
         return {
+            "flujo": "delegar",
             "agente": "ninguno",
             "consultas": [],
             "motivo": "El agente elegido no está disponible en el catálogo actual.",
+            "iteraciones": 0,
+            "herramientas_usadas": [],
+            "parada": "",
         }
     return {
+        "flujo": "delegar",
         "agente": ", ".join(consulta["agente"] for consulta in consultas) or "ninguno",
         "consultas": consultas,
-        "motivo": motivo_seguro(decision.motivo, agentes),
+        "motivo": motivo,
+        "iteraciones": 0,
+        "herramientas_usadas": [],
+        "parada": "",
     }
 
 
@@ -291,8 +396,137 @@ def aviso_no_disponible(nombre: str) -> str:
 
 
 def siguiente(estado: EstadoSupervisor) -> str:
-    """Enruta la decisión hacia el agente remoto o la respuesta sin agente."""
+    """Enruta la decisión hacia un flujo propio, el agente remoto o la respuesta sin agente."""
+    flujo = estado.get("flujo") or "delegar"
+    if flujo == "presupuesto":
+        return "flujo_presupuesto"
+    if flujo == "preparativos":
+        return "flujo_preparativos"
     return "agente_remoto" if estado.get("consultas") else "sin_agente"
+
+
+def _resumen(texto: str, maximo: int = 200) -> str:
+    """Deja un texto en un solo renglón y corto, para la traza de --saltos."""
+    plano = " ".join(str(texto or "").split())
+    return plano if len(plano) <= maximo else plano[:maximo].rstrip() + "..."
+
+
+def _entrada_presupuesto(datos: dict, pregunta: str) -> str:
+    """Arma los datos del viaje y la pregunta como datos delimitados para el flujo."""
+    campos = {
+        "destino": datos.get("destino") or "",
+        "dias": datos.get("dias") or 0,
+        "personas": datos.get("personas") or 0,
+        "estilo": datos.get("estilo") or "",
+    }
+    lineas = "\n".join(
+        f"<{campo}>{escape(str(valor))}</{campo}>" for campo, valor in campos.items()
+    )
+    return (
+        f"<datos_viaje>\n{lineas}\n</datos_viaje>\n"
+        f"<pregunta>{escape(pregunta)}</pregunta>"
+    )
+
+
+def _ejecutar_herramienta(llamada: dict) -> str:
+    """Ejecuta una herramienta pedida por el modelo; cualquier falla vuelve como texto."""
+    nombre = llamada.get("name") or ""
+    herramienta = HERRAMIENTAS.get(nombre)
+    if herramienta is None:
+        return f"No tengo la herramienta {nombre or 'sin nombre'}: no la puedo usar."
+    try:
+        return herramienta.invoke(llamada.get("args") or {})
+    except Exception as error:
+        return f"No se pudo usar {nombre}: {en_una_linea(error)}"
+
+
+async def flujo_presupuesto(estado: EstadoSupervisor, config=None) -> dict:
+    """Ciclo ReAct acotado: herramienta, resultado, decisión y parada explícita.
+
+    Termina cuando el modelo responde sin pedir herramientas o cuando se agota
+    MAXIMO_ITERACIONES. Deja en el estado la traza de herramientas y la parada.
+    """
+    datos = estado.get("datos_viaje") or {}
+    pregunta = _texto(estado["messages"][-1])
+    mensajes: list[BaseMessage] = [
+        SystemMessage(content=PROMPT_PRESUPUESTO_REACT.format(maximo=MAXIMO_ITERACIONES)),
+        HumanMessage(content=_entrada_presupuesto(datos, pregunta)),
+    ]
+    usadas: list[dict] = []
+    iteraciones = 0
+
+    for iteracion in range(1, MAXIMO_ITERACIONES + 1):
+        iteraciones = iteracion
+        try:
+            respuesta = await modelo_herramientas.ainvoke(mensajes)
+        except Exception as error:
+            # Nunca se inventa un presupuesto: el fallo del modelo se informa en una línea.
+            raise RuntimeError(
+                f"el coordinador no pudo calcular el presupuesto: {en_una_linea(error)}"
+            ) from None
+
+        mensajes.append(respuesta)
+        llamadas = getattr(respuesta, "tool_calls", None) or []
+        if not llamadas:
+            # Condición de parada 1: el modelo decidió responder.
+            contenido = _texto(respuesta) or TEXTO_SIN_PRESUPUESTO
+            return {
+                "flujo": "presupuesto",
+                "messages": [AIMessage(content=contenido)],
+                "iteraciones": iteraciones,
+                "herramientas_usadas": usadas,
+                "parada": "respuesta_modelo",
+            }
+
+        for llamada in llamadas:
+            resultado = _ejecutar_herramienta(llamada)
+            usadas.append(
+                {
+                    "herramienta": llamada.get("name") or "",
+                    "argumentos": llamada.get("args") or {},
+                    "resultado": resultado,
+                }
+            )
+            mensajes.append(
+                ToolMessage(content=resultado, tool_call_id=llamada.get("id") or "")
+            )
+
+    # Condición de parada 2: se agotó el límite de vueltas sin respuesta final.
+    return {
+        "flujo": "presupuesto",
+        "messages": [
+            AIMessage(content=TEXTO_LIMITE_PRESUPUESTO.format(maximo=MAXIMO_ITERACIONES))
+        ],
+        "iteraciones": iteraciones,
+        "herramientas_usadas": usadas,
+        "parada": "limite_iteraciones",
+    }
+
+
+async def flujo_preparativos(estado: EstadoSupervisor, config=None) -> dict:
+    """Flujo propio de preparativos: usa su herramienta y responde con la lista."""
+    datos = estado.get("datos_viaje") or {}
+    argumentos = {
+        "tipo_viaje": datos.get("tipo_viaje") or "nacional",
+        "con_menores": bool(datos.get("con_menores")),
+        "destino": datos.get("destino") or "",
+    }
+    resultado = _ejecutar_herramienta(
+        {"name": "checklist_documentos", "args": argumentos}
+    )
+    return {
+        "flujo": "preparativos",
+        "messages": [AIMessage(content=resultado)],
+        "iteraciones": 1,
+        "herramientas_usadas": [
+            {
+                "herramienta": "checklist_documentos",
+                "argumentos": argumentos,
+                "resultado": resultado,
+            }
+        ],
+        "parada": "respuesta_directa",
+    }
 
 
 async def _respuesta_de(
@@ -365,6 +599,8 @@ async def sin_agente(estado: EstadoSupervisor, config=None) -> dict:
 grafo = StateGraph(EstadoSupervisor)
 grafo.add_node("saludo", saludo)
 grafo.add_node("supervisor", supervisor)
+grafo.add_node("flujo_presupuesto", flujo_presupuesto)
+grafo.add_node("flujo_preparativos", flujo_preparativos)
 grafo.add_node("agente_remoto", agente_remoto)
 grafo.add_node("sin_agente", sin_agente)
 grafo.add_conditional_edges(
@@ -376,8 +612,15 @@ grafo.add_edge("saludo", END)
 grafo.add_conditional_edges(
     "supervisor",
     siguiente,
-    {"agente_remoto": "agente_remoto", "sin_agente": "sin_agente"},
+    {
+        "flujo_presupuesto": "flujo_presupuesto",
+        "flujo_preparativos": "flujo_preparativos",
+        "agente_remoto": "agente_remoto",
+        "sin_agente": "sin_agente",
+    },
 )
+grafo.add_edge("flujo_presupuesto", END)
+grafo.add_edge("flujo_preparativos", END)
 grafo.add_edge("agente_remoto", END)
 grafo.add_edge("sin_agente", END)
 graph = grafo.compile(checkpointer=MemorySaver())
@@ -392,8 +635,20 @@ async def responder(texto: str, context_id: str) -> str:
     return _texto(resultado["messages"][-1])
 
 
+def _traza_flujo(datos: dict) -> None:
+    """Imprime herramientas, resultado, vueltas y parada de un flujo propio."""
+    print(f"  flujo: {datos.get('flujo', 'sin flujo')}")
+    for uso in datos.get("herramientas_usadas") or []:
+        print(f"  herramienta: {uso.get('herramienta')} {uso.get('argumentos')}")
+        print(f"    resultado: {_resumen(uso.get('resultado'))}")
+    print(f"  iteraciones: {datos.get('iteraciones', 0)}")
+    print(f"  parada: {datos.get('parada') or 'sin parada'}")
+    for mensaje in datos.get("messages", []):
+        print(f"  respuesta: {_texto(mensaje)}")
+
+
 async def saltos(texto: str) -> None:
-    """Muestra supervisor, agente elegido, motivo y nodo final recorrido."""
+    """Muestra el flujo o agente elegido, la traza ReAct y el nodo final recorrido."""
     config = {"configurable": {"thread_id": str(uuid.uuid4())}}
     total = 0
     async for actualizacion in graph.astream(
@@ -405,10 +660,13 @@ async def saltos(texto: str) -> None:
             total += 1
             print(f"nodo: {nodo}")
             if nodo == "supervisor":
+                print(f"  flujo elegido: {datos.get('flujo', 'delegar')}")
                 print(f"  agente elegido: {datos.get('agente', 'ninguno')}")
                 for consulta in datos.get("consultas") or []:
                     print(f"    - {consulta['agente']} recibe: {consulta['pregunta']}")
                 print(f"  motivo: {datos.get('motivo', 'Sin motivo informado.')}")
+            elif nodo in ("flujo_presupuesto", "flujo_preparativos"):
+                _traza_flujo(datos)
             elif nodo == "agente_remoto":
                 for mensaje in datos.get("messages", []):
                     print(f"  respuesta: {_texto(mensaje)}")
