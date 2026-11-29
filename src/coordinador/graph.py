@@ -669,7 +669,8 @@ async def saltos(texto: str) -> None:
                 _traza_flujo(datos)
             elif nodo == "agente_remoto":
                 for mensaje in datos.get("messages", []):
-                    print(f"  respuesta: {_texto(mensaje)}")
+                    print("  respuesta A2A recibida y usada en la salida final:")
+                    print(f"    {_texto(mensaje)}")
             elif nodo == "sin_agente":
                 for mensaje in datos.get("messages", []):
                     print(f"  respuesta: {_texto(mensaje)}")

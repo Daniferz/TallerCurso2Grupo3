@@ -34,7 +34,7 @@
     "hecho",
     "bloqueado"
   ],
-  "como_trabajar": "La rama de esta entrega es entrega-final-curso2. T01 quedó hecha por Daniella Fernández con evidencia; las tareas T02-T13 siguen pendientes y por asignar. Tomar una tarea a la vez, asignarla y marcarla en_curso antes de programar. Respetar dependencias y las reglas vigentes para PR. Las pruebas automatizadas no llaman a Gemini ni a servicios reales: usar TestClient, dobles, transportes simulados o funciones reemplazadas. Las tareas manuales indican quién debe hacer la acción. Nunca guardar secretos en el repo, documentación, logs ni evidencias.",
+  "como_trabajar": "La rama de esta entrega es entrega-final-curso2. T01 y T02 quedaron hechas por Daniella Fernández con evidencia; las tareas T03-T13 siguen pendientes y por asignar. Tomar una tarea a la vez, asignarla y marcarla en_curso antes de programar. Respetar dependencias y las reglas vigentes para PR. Las pruebas automatizadas no llaman a Gemini ni a servicios reales: usar TestClient, dobles, transportes simulados o funciones reemplazadas. Las tareas manuales indican quién debe hacer la acción. Nunca guardar secretos en el repo, documentación, logs ni evidencias.",
   "criterios_pauta": {
     "base": [
       "Base obligatoria · Agente principal: enrutamiento y ejecución · 1,0",
@@ -69,15 +69,16 @@
     {
       "id": "t02",
       "nombre": "Dejar una traza reproducible de la delegación A2A obligatoria",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Daniella Fernández",
       "depende_de": ["t01"],
       "criterio_pauta": ["Base obligatoria · Delegación mediante A2A · 0,5"],
       "descripcion": "Sin rehacer la delegación existente, agregar una prueba aislada y un comando que muestren en una misma solicitud el encargo del agente principal, la respuesta del especialista y dónde se usa esa respuesta. Reemplazar agente y cliente remoto en pytest; la demostración real se hace con agentes de prueba autorizados.",
       "archivos": ["tests/test_traza_a2a_final.py (nuevo)", "scripts/probar_traza_a2a_final.py (nuevo)", "src/coordinador/cliente.py", "src/coordinador/graph.py"],
       "entregables": ["Prueba offline del encargo, respuesta y uso", "Comando reproducible de la traza A2A"],
       "verificacion": ["pytest tests/test_traza_a2a_final.py pasa con el agente remoto sustituido.", "python scripts/probar_traza_a2a_final.py muestra encargo, respuesta y uso en una ejecución."],
-      "evidencia_esperada": "Traza correlacionada de una solicitud y su delegación A2A, sin claves."
+      "evidencia_esperada": "Traza correlacionada de una solicitud y su delegación A2A, sin claves.",
+      "evidencia": "2026-11-29 LOCAL: pytest tests/test_traza_a2a_final.py pasa con A2A simulado; pytest completo: 105 passed y 2 avisos deprecados de FastAPI. Evidencia real con agentes locales de prueba en evidencias/taller-implementacion/local/T02-traza-a2a-final.md: la salida muestra el encargo enviado a Maleta, la respuesta A2A y su uso en el resultado final. Sin claves ni identificadores privados."
     },
     {
       "id": "t03",

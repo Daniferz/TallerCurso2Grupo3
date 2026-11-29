@@ -74,6 +74,7 @@ son el prompt de la terminal de quien ejecutó la prueba, no instrucciones de in
 |---|---|---|---|---|---|
 | LOCAL · 2026-11-23 | Una misma solicitud | Logs del bot, coordinador y agente relacionables | Correlación completa | `local/Telegram/T15-LOCAL-05-*`, `local/Telegram/T16-LOCAL-07-*` | — |
 | LOCAL · 2026-11-23 | `python main.py {agente|coordinador} "..." --saltos` | Nodos, herramientas y agente elegido | Igual | `local/T15-LOCAL-saltos-agentes-individuales.txt`, `local/T15-LOCAL-saltos-coordinador-rutas.txt` | — |
+| LOCAL · 2026-11-29 | `python scripts/probar_traza_a2a_final.py "¿Qué llevo en la maleta para Pucón 3 días en invierno?"` | Mostrar en una solicitud el encargo A2A, la respuesta del especialista y su uso | El coordinador envió la consulta a Maleta y usó la lista recibida en la respuesta final | `local/T02-traza-a2a-final.md` | Agentes locales de prueba; sin claves en la salida |
 
 ## 10. Reproducción desde la entrega
 
