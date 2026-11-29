@@ -55,8 +55,8 @@
     {
       "id": "t01",
       "nombre": "Hacer que el agente principal enrute y ejecute dos trabajos distintos con ReAct acotado",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "en_curso",
+      "responsable": "Daniella Fernández",
       "depende_de": [],
       "criterio_pauta": ["Base obligatoria · Agente principal: enrutamiento y ejecución · 1,0"],
       "descripcion": "Completar el coordinador para que el mismo agente principal seleccione y ejecute dos flujos de trabajo propios distintos y, en al menos uno, decida llamar una herramienta, reciba el resultado, decida si continúa o responde y termine por condición explícita con límite de iteraciones. No reemplazar la delegación A2A existente. Mantener prompts separados del código y salidas estructuradas. Aplicar AGENTS.md, regla 5 (responder(texto, context_id)) y regla 6 (terminal, --saltos y --diagrama).",
