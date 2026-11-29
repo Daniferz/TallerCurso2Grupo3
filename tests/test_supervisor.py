@@ -513,3 +513,316 @@ def test_saludo_no_confunde_sitios_con_maleta_por_lo_que_no_hace(monkeypatch):
     # Sin pistas en el nombre: solo cuenta la primera frase (lo que hace).
     otro = _agente("Agente X", "Arma listas de equipaje para viajes. No responde sobre rutinas ni lugares.")
     assert _nombre_para_saludo(otro) == "Maleta"
+
+
+# --- T01: dos flujos de trabajo propios del coordinador y ciclo ReAct acotado ---
+
+
+class _ModeloDecisionPorTema:
+    """Decisión estructurada simulada: presupuesto, preparativos o delegar según el texto."""
+
+    def __init__(self, agente=None):
+        self.entradas = []
+        self.agente = agente
+
+    async def ainvoke(self, mensajes):
+        from src.coordinador.graph import DatosViaje, Decision
+
+        entrada = next(
+            mensaje.content for mensaje in mensajes if isinstance(mensaje, HumanMessage)
+        )
+        self.entradas.append(entrada)
+        if "presupuesto" in entrada or "cuánto cuesta" in entrada:
+            return Decision(
+                flujo="presupuesto",
+                motivo="Pregunta por el presupuesto del viaje.",
+                datos_viaje=DatosViaje(
+                    destino="Pucón", dias=3, personas=2, estilo="medio"
+                ),
+            )
+        if "documento" in entrada:
+            return Decision(
+                flujo="preparativos",
+                motivo="Pregunta por documentos para viajar.",
+                datos_viaje=DatosViaje(destino="Pucón", tipo_viaje="nacional"),
+            )
+        if self.agente:
+            return Decision(
+                consultas=[{"agente": self.agente, "pregunta": "¿Qué llevo?"}],
+                motivo="Pregunta de equipaje.",
+            )
+        return Decision(consultas=[], motivo="Sin tema para los agentes.")
+
+
+class _ModeloPresupuestoGuion:
+    """Modelo con herramientas simulado: llama la herramienta y luego responde."""
+
+    def __init__(self):
+        self.veces = 0
+        self.mensajes = []
+        self.insistente = False
+
+    async def ainvoke(self, mensajes):
+        from langchain_core.messages import ToolMessage
+
+        self.veces += 1
+        self.mensajes.append(list(mensajes))
+        if not self.insistente and self.veces > 1:
+            ultimo = mensajes[-1]
+            assert isinstance(ultimo, ToolMessage), "el modelo no recibió el resultado"
+            total = next(
+                linea for linea in ultimo.content.splitlines() if linea.startswith("Total estimado")
+            )
+            return AIMessage(content=f"Presupuesto del viaje. {total}")
+        return AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "estimar_presupuesto",
+                    "args": {"destino": "Pucón", "dias": 3, "personas": 2, "estilo": "medio"},
+                    "id": f"llamada-{self.veces}",
+                }
+            ],
+        )
+
+
+def _estado_presupuesto():
+    return {
+        "messages": [HumanMessage(content="¿Cuánto cuesta Pucón 3 días entre 2?")],
+        "datos_viaje": {"destino": "Pucón", "dias": 3, "personas": 2, "estilo": "medio"},
+    }
+
+
+def test_dos_solicitudes_toman_rutas_propias_distintas(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+
+    async def descubrir():
+        return []
+
+    modelo_presupuesto = _ModeloPresupuestoGuion()
+    monkeypatch.setattr(supervisor, "descubrir", descubrir)
+    monkeypatch.setattr(supervisor, "modelo_decision", _ModeloDecisionPorTema())
+    monkeypatch.setattr(supervisor, "modelo_herramientas", modelo_presupuesto)
+
+    async def ejecutar():
+        hilo_presupuesto = str(uuid4())
+        hilo_preparativos = str(uuid4())
+        respuesta_presupuesto = await supervisor.responder(
+            "¿Cuánto cuesta el presupuesto para Pucón 3 días entre 2 personas?",
+            hilo_presupuesto,
+        )
+        respuesta_preparativos = await supervisor.responder(
+            "¿Qué documentos necesito para viajar a Pucón?",
+            hilo_preparativos,
+        )
+        estado_presupuesto = (
+            await supervisor.graph.aget_state(
+                {"configurable": {"thread_id": hilo_presupuesto}}
+            )
+        ).values
+        estado_preparativos = (
+            await supervisor.graph.aget_state(
+                {"configurable": {"thread_id": hilo_preparativos}}
+            )
+        ).values
+        return respuesta_presupuesto, respuesta_preparativos, estado_presupuesto, estado_preparativos
+
+    (
+        respuesta_presupuesto,
+        respuesta_preparativos,
+        estado_presupuesto,
+        estado_preparativos,
+    ) = asyncio.run(ejecutar())
+
+    # Ruta 1: presupuesto, con herramienta y respuesta del modelo.
+    assert "Presupuesto del viaje." in respuesta_presupuesto
+    assert "$396.000" in respuesta_presupuesto
+    assert estado_presupuesto["flujo"] == "presupuesto"
+    assert estado_presupuesto["agente"] == "ninguno"
+    assert estado_presupuesto["parada"] == "respuesta_modelo"
+    assert estado_presupuesto["iteraciones"] == 2
+
+    # Ruta 2: preparativos, con su propia herramienta y respuesta directa.
+    assert "documento de identidad vigente" in respuesta_preparativos
+    assert estado_preparativos["flujo"] == "preparativos"
+    assert estado_preparativos["agente"] == "ninguno"
+    assert estado_preparativos["parada"] == "respuesta_directa"
+
+    # Dos recorridos distintos para dos entradas distintas.
+    assert estado_presupuesto["flujo"] != estado_preparativos["flujo"]
+    assert estado_presupuesto["parada"] != estado_preparativos["parada"]
+
+
+def test_react_presupuesto_llama_herramienta_recibe_resultado_decide_y_para(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+
+    modelo = _ModeloPresupuestoGuion()
+    monkeypatch.setattr(supervisor, "modelo_herramientas", modelo)
+
+    resultado = asyncio.run(supervisor.flujo_presupuesto(_estado_presupuesto()))
+
+    # (b) llamada a herramienta y resultado
+    usos = resultado["herramientas_usadas"]
+    assert len(usos) == 1
+    assert usos[0]["herramienta"] == "estimar_presupuesto"
+    assert usos[0]["argumentos"] == {
+        "destino": "Pucón",
+        "dias": 3,
+        "personas": 2,
+        "estilo": "medio",
+    }
+    assert "Total estimado: $396.000 CLP." in usos[0]["resultado"]
+    # El modelo recibió ese resultado antes de decidir responder.
+    assert "Total estimado: $396.000 CLP." in modelo.mensajes[1][-1].content
+    # (c) decisión posterior del modelo y (d) condición de parada explícita
+    assert resultado["iteraciones"] == 2
+    assert resultado["parada"] == "respuesta_modelo"
+    assert "$396.000" in resultado["messages"][0].content
+
+
+def test_react_presupuesto_se_detiene_en_el_limite_de_iteraciones(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+
+    modelo = _ModeloPresupuestoGuion()
+    modelo.insistente = True
+    monkeypatch.setattr(supervisor, "modelo_herramientas", modelo)
+
+    resultado = asyncio.run(supervisor.flujo_presupuesto(_estado_presupuesto()))
+
+    # (d) el ciclo se corta por el límite, no por una respuesta inventada.
+    assert supervisor.MAXIMO_ITERACIONES == 4
+    assert modelo.veces == supervisor.MAXIMO_ITERACIONES
+    assert resultado["iteraciones"] == supervisor.MAXIMO_ITERACIONES
+    assert resultado["parada"] == "limite_iteraciones"
+    assert len(resultado["herramientas_usadas"]) == supervisor.MAXIMO_ITERACIONES
+    assert "4 intentos" in resultado["messages"][0].content
+    assert "$396.000" not in resultado["messages"][0].content
+
+
+def test_delegacion_a2a_sigue_operativa_y_no_usa_herramientas_propias(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+
+    maleta = catalogo.AgenteDescubierto(
+        nombre="Maleta", descripcion="Equipaje.", cliente="c-maleta", url="http://maleta"
+    )
+    recibidas = []
+
+    async def descubrir():
+        return [maleta]
+
+    async def preguntar(cliente, texto, context_id):
+        recibidas.append((cliente, texto, context_id))
+        return "4 × ropa interior; 3 × capa térmica."
+
+    class ModeloProhibido:
+        async def ainvoke(self, mensajes):
+            raise AssertionError("la delegación A2A no debe usar el modelo con herramientas")
+
+    monkeypatch.setattr(supervisor, "descubrir", descubrir)
+    monkeypatch.setattr(supervisor, "preguntar", preguntar)
+    monkeypatch.setattr(supervisor, "modelo_decision", _ModeloDecisionPorTema(agente="Maleta"))
+    monkeypatch.setattr(supervisor, "modelo_herramientas", ModeloProhibido())
+
+    hilo = str(uuid4())
+    respuesta = asyncio.run(supervisor.responder("¿Qué llevo a Pucón 3 días?", hilo))
+    estado = asyncio.run(
+        supervisor.graph.aget_state({"configurable": {"thread_id": hilo}})
+    ).values
+
+    assert respuesta.startswith("[Maleta] 4 × ropa interior")
+    assert recibidas and recibidas[0][0] == "c-maleta"
+    assert estado["flujo"] == "delegar"
+    assert estado["agente"] == "Maleta"
+    assert estado["herramientas_usadas"] == []
+    assert estado["parada"] == ""
+
+
+def test_siguiente_enruta_los_flujos_propios_y_la_delegacion(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador.graph import siguiente
+
+    assert siguiente({"flujo": "presupuesto"}) == "flujo_presupuesto"
+    assert siguiente({"flujo": "preparativos"}) == "flujo_preparativos"
+    assert siguiente({"flujo": "delegar", "consultas": [{"agente": "Maleta"}]}) == "agente_remoto"
+    assert siguiente({"flujo": "delegar", "consultas": []}) == "sin_agente"
+    # Sin flujo en el estado (turnos anteriores) se mantiene la delegación de siempre.
+    assert siguiente({"consultas": []}) == "sin_agente"
+
+
+def test_grafo_incluye_los_dos_flujos_propios(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador.graph import graph
+
+    nodos = set(graph.get_graph().nodes)
+    assert {"flujo_presupuesto", "flujo_preparativos"}.issubset(nodos)
+
+
+def test_saltos_muestra_herramienta_resultado_y_parada(monkeypatch, capsys):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+
+    async def descubrir():
+        return []
+
+    monkeypatch.setattr(supervisor, "descubrir", descubrir)
+    monkeypatch.setattr(supervisor, "modelo_decision", _ModeloDecisionPorTema())
+    monkeypatch.setattr(supervisor, "modelo_herramientas", _ModeloPresupuestoGuion())
+
+    asyncio.run(supervisor.saltos("presupuesto para Pucón 3 días entre 2 personas"))
+
+    salida = capsys.readouterr().out
+    assert "flujo elegido: presupuesto" in salida
+    assert "herramienta: estimar_presupuesto" in salida
+    assert "resultado: Presupuesto referencial para Pucón" in salida
+    assert "iteraciones: 2" in salida
+    assert "parada: respuesta_modelo" in salida
+
+
+def test_prompts_de_los_flujos_viven_en_prompts_py(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+    from src.coordinador import prompts
+
+    assert "Eres el flujo de presupuesto" in prompts.PROMPT_PRESUPUESTO_REACT
+    assert "flujo \"preparativos\"" in prompts.PROMPT_FLUJOS_PROPIOS
+    fuente_grafo = open(supervisor.__file__, encoding="utf-8").read()
+    assert "Eres el flujo de presupuesto" not in fuente_grafo
+    assert "Eres el supervisor del coordinador" not in fuente_grafo
+
+
+def test_herramienta_presupuesto_calcula_total_y_avisa_destinos_no_cubiertos():
+    from src.coordinador.tools import estimar_presupuesto
+
+    texto = estimar_presupuesto.invoke(
+        {"destino": "Pucón", "dias": 3, "personas": 2, "estilo": "medio"}
+    )
+    assert "Total estimado: $396.000 CLP." in texto
+    assert "- Alojamiento: $25.000 por persona/día × 3 día(s) × 2 persona(s) = $150.000" in texto
+
+    sin_tarifas = estimar_presupuesto.invoke(
+        {"destino": "Isla de Pascua", "dias": 3, "personas": 1}
+    )
+    assert "No tengo tarifas referenciales" in sin_tarifas
+    assert "Pucón" in sin_tarifas
+
+    sin_dias = estimar_presupuesto.invoke({"destino": "Pucón", "dias": 0, "personas": 1})
+    assert "entre 1 y 60" in sin_dias
+
+
+def test_herramienta_preparativos_distingue_internacional_y_menores():
+    from src.coordinador.tools import checklist_documentos
+
+    nacional = checklist_documentos.invoke({"tipo_viaje": "nacional"})
+    assert "documento de identidad vigente" in nacional
+    assert "pasaporte" not in nacional
+
+    internacional = checklist_documentos.invoke(
+        {"tipo_viaje": "internacional", "con_menores": True, "destino": "Lima"}
+    )
+    assert "pasaporte vigente" in internacional
+    assert "autorización notarial de salida del menor" in internacional
+    assert "Lima" in internacional
