@@ -34,7 +34,7 @@
     "hecho",
     "bloqueado"
   ],
-  "como_trabajar": "La rama de esta entrega es entrega-final-curso2. T01 y T02 quedaron hechas por Daniella Fernández con evidencia; las tareas T03-T13 siguen pendientes y por asignar. Tomar una tarea a la vez, asignarla y marcarla en_curso antes de programar. Respetar dependencias y las reglas vigentes para PR. Las pruebas automatizadas no llaman a Gemini ni a servicios reales: usar TestClient, dobles, transportes simulados o funciones reemplazadas. Las tareas manuales indican quién debe hacer la acción. Nunca guardar secretos en el repo, documentación, logs ni evidencias.",
+  "como_trabajar": "La rama de esta entrega es entrega-final-curso2. T01-T03 quedaron hechas por Daniella Fernández con evidencia; las tareas T04-T13 siguen pendientes y por asignar. Tomar una tarea a la vez, asignarla y marcarla en_curso antes de programar. Respetar dependencias y las reglas vigentes para PR. Las pruebas automatizadas no llaman a Gemini ni a servicios reales: usar TestClient, dobles, transportes simulados o funciones reemplazadas. Las tareas manuales indican quién debe hacer la acción. Nunca guardar secretos en el repo, documentación, logs ni evidencias.",
   "criterios_pauta": {
     "base": [
       "Base obligatoria · Agente principal: enrutamiento y ejecución · 1,0",
@@ -83,15 +83,16 @@
     {
       "id": "t03",
       "nombre": "Probar que el acceso no autorizado bloquea la herramienta antes de ejecutarla",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Daniella Fernández",
       "depende_de": [],
       "criterio_pauta": ["Base obligatoria · Seguridad · 0,5"],
       "descripcion": "Ampliar la prueba de acceso existente con una herramienta instrumentada o función contadora. Demostrar el rechazo sin clave válida y que la herramienta protegida no se invoca. No cambiar autenticación si ya cumple. Aplicar AGENTS.md, regla 4: errores claros de una línea y sin stack trace.",
       "archivos": ["tests/test_acceso.py", "src/comun/servidor.py", "src/comun/acceso.py"],
       "entregables": ["Prueba negativa con herramienta instrumentada y contador de ejecuciones"],
       "verificacion": ["pytest tests/test_acceso.py pasa.", "Sin clave o con clave incorrecta: HTTP 401 y contador de herramienta en cero.", "Con clave válida: comportamiento permitido, sin revelar la clave."],
-      "evidencia_esperada": "Resultado que demuestra rechazo y cero ejecuciones de la acción protegida."
+      "evidencia_esperada": "Resultado que demuestra rechazo y cero ejecuciones de la acción protegida.",
+      "evidencia": "2026-11-29 LOCAL: pytest tests/test_acceso.py: 11 passed. Petición sin clave y con clave incorrecta reciben HTTP 401 con contador de accion_protegida en cero; con clave válida recibe HTTP 200 y una ejecución. pytest completo: 106 passed, 2 avisos deprecados de FastAPI. No se llamó a Gemini ni a la red."
     },
     {
       "id": "t04",
