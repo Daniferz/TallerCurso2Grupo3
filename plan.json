@@ -97,15 +97,16 @@
     {
       "id": "t04",
       "nombre": "Cerrar la prueba de fallo o timeout dentro del flujo principal",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Daniella Fernández",
       "depende_de": ["t01"],
       "criterio_pauta": ["Base obligatoria · Resiliencia · 0,5"],
       "descripcion": "Provocar un fallo o timeout controlado en el flujo principal y completar solo el manejo que falte: mensaje claro, ningún resultado inventado y reintentos/ciclos limitados. Las llamadas de red mantienen timeout explícito y funciones de internet async, según AGENTS.md, reglas 2 y 3.",
       "archivos": ["src/coordinador/graph.py", "src/coordinador/cliente.py", "tests/test_resiliencia_coordinador.py (nuevo)"],
       "entregables": ["Prueba aislada de fallo/timeout controlado", "Manejo acotado en el flujo solo si la prueba detecta una brecha"],
       "verificacion": ["pytest tests/test_resiliencia_coordinador.py pasa con errores simulados, sin red ni Gemini.", "El flujo termina con mensaje claro, sin éxito falso y dentro del límite de intentos."],
-      "evidencia_esperada": "Salida del fallo controlado, mensaje final, cantidad de intentos y terminación."
+      "evidencia_esperada": "Salida del fallo controlado, mensaje final, cantidad de intentos y terminación.",
+      "evidencia": "2026-11-29 LOCAL: pytest tests/test_resiliencia_coordinador.py: 1 passed. Un httpx.ReadTimeout simulado en el ciclo presupuesto termina en HTTP 502 con detalle en una línea; no devuelve presupuesto ni total estimado y llama al modelo una vez. El límite de cuatro iteraciones y la terminación sin monto inventado se verifican en tests/test_supervisor.py (T01). Suite completa: 106 passed, 2 avisos deprecados de FastAPI. No hubo llamadas reales a Gemini o a la red."
     },
     {
       "id": "t05",
