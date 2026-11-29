@@ -62,6 +62,41 @@ def test_rechaza_mensaje_con_clave_incorrecta(cliente):
     assert respuesta.json()["detail"] == "Clave de acceso inválida."
 
 
+def test_rechazo_de_acceso_no_ejecuta_la_accion_protegida(monkeypatch):
+    """Una petición no autenticada se rechaza antes de ejecutar el responder del agente."""
+    monkeypatch.setenv("CLAVE_ACCION", CLAVE)
+    monkeypatch.setenv("URL_PUBLICA", "")
+    ejecuciones = []
+
+    async def accion_protegida(texto, context_id):
+        ejecuciones.append((texto, context_id))
+        return "acción ejecutada"
+
+    tarjeta = crear_tarjeta(
+        "Agente con acción protegida",
+        "Prueba de autorización.",
+        "http://127.0.0.1:9999",
+        [("accion", "Acción protegida", "Ejecuta una acción de prueba.", "ejecutar")],
+    )
+    cliente_seguro = TestClient(crear_app(tarjeta, accion_protegida, "CLAVE_ACCION"))
+
+    sin_clave = cliente_seguro.post("/", json=_mensaje("ejecutar"))
+    assert sin_clave.status_code == 401
+    assert ejecuciones == []
+
+    clave_incorrecta = cliente_seguro.post(
+        "/", json=_mensaje("ejecutar"), headers={"X-API-Key": "incorrecta"}
+    )
+    assert clave_incorrecta.status_code == 401
+    assert ejecuciones == []
+
+    permitido = cliente_seguro.post(
+        "/", json=_mensaje("ejecutar"), headers={"X-API-Key": CLAVE}
+    )
+    assert permitido.status_code == 200
+    assert ejecuciones == [("ejecutar", "c1")]
+
+
 def test_acepta_mensaje_con_clave_correcta(cliente):
     respuesta = cliente.post("/", json=_mensaje("hola"), headers={"X-API-Key": CLAVE})
     assert respuesta.status_code == 200
