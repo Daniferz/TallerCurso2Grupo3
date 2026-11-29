@@ -34,7 +34,7 @@
     "hecho",
     "bloqueado"
   ],
-  "como_trabajar": "La rama de esta entrega es entrega-final-curso2. T01-T03 quedaron hechas por Daniella Fernández con evidencia; las tareas T04-T13 siguen pendientes y por asignar. Tomar una tarea a la vez, asignarla y marcarla en_curso antes de programar. Respetar dependencias y las reglas vigentes para PR. Las pruebas automatizadas no llaman a Gemini ni a servicios reales: usar TestClient, dobles, transportes simulados o funciones reemplazadas. Las tareas manuales indican quién debe hacer la acción. Nunca guardar secretos en el repo, documentación, logs ni evidencias.",
+  "como_trabajar": "La rama de esta entrega es entrega-final-curso2. T01-T04 quedaron hechas por Daniella Fernández con evidencia; T05 está en_curso y T06-T13 siguen pendientes y por asignar. Tomar una tarea a la vez, asignarla y marcarla en_curso antes de programar. Respetar dependencias y las reglas vigentes para PR. Las pruebas automatizadas no llaman a Gemini ni a servicios reales: usar TestClient, dobles, transportes simulados o funciones reemplazadas. Las tareas manuales indican quién debe hacer la acción. Nunca guardar secretos en el repo, documentación, logs ni evidencias.",
   "criterios_pauta": {
     "base": [
       "Base obligatoria · Agente principal: enrutamiento y ejecución · 1,0",
@@ -115,12 +115,12 @@
       "responsable": "Daniella Fernández",
       "depende_de": ["t01", "t02", "t03", "t04"],
       "criterio_pauta": ["Base obligatoria · Despliegue · 0,5"],
-      "descripcion": "Manual: una persona con acceso a Heroku despliega la versión base si aún no está desplegada y hace una solicitud autenticada de prueba. Comprueba que el registro identifica el flujo y su terminación. Comparte el acceso de evaluación por vía privada; no guardes secretos en repo ni evidencia.",
-      "archivos": ["evidencias/taller-implementacion/heroku/TareaFinal-HEROKU-servicio-protegido.md (nuevo)"],
-      "entregables": ["Registro HEROKU con solicitud, fecha, resultado, flujo y terminación, sin secretos"],
-      "verificacion": ["Una solicitud autorizada al servicio Heroku obtiene respuesta.", "El registro de esa solicitud identifica el flujo y cómo terminó.", "La evidencia no contiene claves, tokens ni identificadores privados."],
+      "descripcion": "Asegurar que POST /chat registre en una línea el flujo elegido, el agente (si aplica) y la condición de terminación, sin secretos. Probar localmente ese registro. Manual: una persona con acceso a Heroku despliega la versión base si aún no está desplegada y hace una solicitud autenticada de prueba; comprueba el mismo registro en los logs remotos. Comparte el acceso de evaluación por vía privada.",
+      "archivos": ["src/coordinador/server.py", "src/coordinador/graph.py", "tests/test_chat.py", "evidencias/taller-implementacion/heroku/TareaFinal-HEROKU-servicio-protegido.md (nuevo)"],
+      "entregables": ["Registro de /chat con flujo y terminación", "Registro HEROKU con solicitud, fecha, resultado y flujo, sin secretos"],
+      "verificacion": ["pytest tests/test_chat.py pasa con flujo y parada simulados.", "Una solicitud autorizada al servicio Heroku obtiene respuesta y los logs identifican el flujo y cómo terminó.", "La evidencia no contiene claves, tokens ni identificadores privados."],
       "evidencia_esperada": "Evidencia HEROKU correlacionada con el flujo; credenciales solo por canal privado.",
-      "tipo": "manual"
+      "tipo": "mixta"
     },
     {
       "id": "t06",
