@@ -69,8 +69,8 @@
     {
       "id": "t02",
       "nombre": "Dejar una traza reproducible de la delegación A2A obligatoria",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "en_curso",
+      "responsable": "Daniella Fernández",
       "depende_de": ["t01"],
       "criterio_pauta": ["Base obligatoria · Delegación mediante A2A · 0,5"],
       "descripcion": "Sin rehacer la delegación existente, agregar una prueba aislada y un comando que muestren en una misma solicitud el encargo del agente principal, la respuesta del especialista y dónde se usa esa respuesta. Reemplazar agente y cliente remoto en pytest; la demostración real se hace con agentes de prueba autorizados.",
