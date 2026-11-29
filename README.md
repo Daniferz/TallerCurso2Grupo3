@@ -4,10 +4,71 @@ Taller de implementación (Agentic AI, Curso 2). Un bot de Telegram recibe la pr
 **coordinador** elige al agente especialista y le pregunta por **A2A**; la respuesta vuelve al
 mismo chat con la etiqueta `[Nombre del agente]`.
 
-> **Estado de la entrega (2026-11-23):** funciona en local (entrega obligatoria) y en Heroku (+1):
-> los tres agentes y el coordinador están desplegados y el bot del grupo usa webhook. Este README se
-> probó desde un clon nuevo. El plan está en `plan.json`, el checklist de evaluación en `SPEC.md` y
-> las evidencias en `evidencias/taller-implementacion/` (LOCAL y HEROKU por separado).
+## Guía de evaluación · Tarea final del Curso 2
+
+### Alcance y flujos
+
+El sistema ayuda a preparar un viaje por Chile. El coordinador recibe la solicitud, decide qué
+especialista corresponde y le delega el trabajo por A2A. El resultado vuelve al mismo chat.
+
+| Flujo | Solicitud de ejemplo | Trabajo ejecutado | Evidencia |
+|---|---|---|---|
+| Maleta | “¿Qué llevo para Pucón 3 días en invierno?” | El coordinador deriva a Maleta; `lista_equipaje` consulta la guía estática. | [Recorridos del coordinador](evidencias/taller-implementacion/local/T15-LOCAL-saltos-coordinador-rutas.txt) |
+| Entrenamiento | “Arma una rutina de pecho para fuerza, 5 días.” | Deriva a Entrenamiento; el agente usa `rutina` y compone la respuesta. | [Flujos ReAct de los agentes](evidencias/taller-implementacion/local/T15-LOCAL-saltos-agentes-individuales.txt) |
+| Sitios turísticos | “¿Qué sitios puedo visitar en Valparaíso?” | Deriva a Sitios; `listado_sitios_turisticos` entrega los datos registrados. | [Caso multitema y respuesta](evidencias/taller-implementacion/local/T07-varios-agentes.md) |
+
+### Estado de la base obligatoria
+
+| Criterio | Estado y evidencia |
+|---|---|
+| Enrutamiento a trabajos distintos | Implementado. Las salidas `--saltos` muestran Maleta, Entrenamiento y Sitios como rutas distintas. |
+| ReAct y condición de parada | Los agentes especialistas ejecutan el ciclo modelo/herramienta; en el grafo, el modelo termina cuando no solicita otra herramienta. **Pendiente para cumplir literalmente la pauta:** integrar en el mismo agente principal el enrutamiento y la ejecución de trabajo, y dejar una traza que muestre llamada, resultado, decisión y parada. El coordinador actual enruta, pero no tiene herramientas propias. |
+| Delegación A2A | Implementada. Evidencia: [preguntas multitema](evidencias/taller-implementacion/local/T07-varios-agentes.md) y [traza desplegada del coordinador y Cristian](evidencias/taller-implementacion/heroku/T15-HEROKU-coordinador-cristian.txt), junto con el [acceso A2A de Cristian](evidencias/taller-implementacion/heroku/T15-HEROKU-cristian-acceso.txt). |
+| Seguridad | El servicio rechaza solicitudes sin clave válida; ver [pruebas de acceso](evidencias/taller-implementacion/local/T15-LOCAL-a2a-accesos-agentes.txt). **Pendiente:** una prueba que confirme que una acción no autorizada no llega a ejecutar la herramienta. |
+| Resiliencia | Falla de Gemini controlada y respuesta HTTP 502: [evidencia](evidencias/taller-implementacion/local/falla-proveedor-gemini.md). También hay casos de agentes caídos en el [índice de evidencias](evidencias/taller-implementacion/README.md). |
+| Despliegue y registro | Heroku y el webhook están desplegados; los cambios recientes también están desplegados. La autorización del evaluador se coordina por vía privada. Los registros de pruebas están en `evidencias/taller-implementacion/heroku/`. |
+
+### Probar el servicio desplegado
+
+Coordinador: [ficha A2A](https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/.well-known/agent-card.json).
+Para enviar una consulta directamente a `/chat`, el evaluador necesita `CLAVE_COORDINADOR`, que se
+entrega por vía privada. No reemplazar el marcador por una clave real en este archivo:
+
+```powershell
+curl.exe -i -X POST "https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/chat" `
+  -H "Content-Type: application/json" `
+  -H "X-API-Key: <CLAVE_COORDINADOR>" `
+  -d "{\"texto\":\"Que sitios turisticos puedo visitar en Valparaiso?\",\"conversacion_id\":\"evaluacion-01\"}"
+```
+
+La respuesta incluye el agente elegido. Para repetir la prueba por Telegram, el evaluador debe
+compartir su ID por vía privada para agregarlo a `TELEGRAM_USUARIOS_PERMITIDOS`.
+
+### Pruebas de la base
+
+La suite automatizada se ejecuta con `python -m pytest`. El 2026-11-29 se obtuvieron **94 pruebas
+aprobadas** y dos avisos deprecados de FastAPI en un entorno temporal con las versiones de
+`requirements-lock.txt`. Esas pruebas usan dobles para los modelos/agentes: comprueban el código,
+pero no reemplazan una prueba real contra Gemini o Heroku. Registro: [validación automatizada](evidencias/taller-implementacion/local/validacion-final-base.md).
+
+### Ampliaciones seleccionadas
+
+Se seleccionaron ampliaciones por **+3,0 puntos**. La selección no equivale a implementación ni a
+puntaje acreditado; cada una debe tener una prueba reproducible antes de marcarse como terminada.
+
+| Ampliación | Puntaje | Estado | Prueba exigida |
+|---|---:|---|---|
+| Flujo A2A adicional con n8n | +1,0 | Seleccionada; pendiente de implementar | Encargo, ejecución del flujo en n8n y resultado utilizado por el agente en un caso adicional. |
+| Memoria persistente | +0,5 | Seleccionada; pendiente de implementar | Guardar estado, reiniciar el proceso y demostrar que el mismo hilo se retoma. `MemorySaver` actual es volátil. |
+| Uso de MCP | +0,5 | Seleccionada; pendiente de implementar | Llamada MCP, resultado recibido y efecto observable en la respuesta/decisión. |
+| Evaluación avanzada | +0,5 | Seleccionada; pendiente de preparar como ampliación separada | Casos versionados con resultados esperados y ejecución registrada; no contar dos veces las pruebas de la base. |
+| Observabilidad avanzada | +0,5 | Seleccionada; pendiente de implementar | Trazas/métricas para diagnosticar un problema concreto o comparación antes/después con las mismas entradas. |
+
+> **Estado de la entrega (2026-11-29):** funciona en local (entrega obligatoria) y en Heroku (+1):
+> los tres agentes y el coordinador están desplegados y el bot del grupo usa webhook. Los cambios
+> recientes también están desplegados. Este README se probó desde un clon nuevo. El checklist de
+> evaluación está en `SPEC.md` y las evidencias en `evidencias/taller-implementacion/` (LOCAL y
+> HEROKU por separado).
 
 ## Opción elegida y qué resuelve
 
@@ -255,11 +316,8 @@ en los logs ni en las capturas. El log del bot reemplaza el token por `<token>`.
   los sitios turísticos con sus horarios y precios.
 - **Probado:** cada caso de la pauta, en LOCAL y en HEROKU, con fecha, solicitud, resultado esperado
   y obtenido en `evidencias/taller-implementacion/README.md`.
-- **Pendiente:** autorizar el ID de
-  Telegram del evaluador en el bot de Heroku cuando lo envíe por vía privada; y volver a desplegar
-  en Heroku el coordinador y los agentes de Maleta y Sitios para que tomen los últimos ajustes del
-  2026-11-23 (rótulo del saludo y reglas de seguridad y datos referenciales en sus prompts). En local
-  ya están aplicados y probados.
+- **Pendiente:** autorizar el ID de Telegram del evaluador en el bot de Heroku cuando lo envíe por
+  vía privada.
 
 ## Qué datos deben conservarse
 

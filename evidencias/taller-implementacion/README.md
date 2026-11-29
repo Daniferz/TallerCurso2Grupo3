@@ -80,6 +80,7 @@ son el prompt de la terminal de quien ejecutó la prueba, no instrucciones de in
 | Entorno y fecha | Solicitud | Esperado | Obtenido | Evidencia | Observaciones |
 |---|---|---|---|---|---|
 | LOCAL · 2026-11-23 | Clon nuevo siguiendo el README (`requirements-lock.txt`, `.env` desde `.env.example`, "Iniciar en local") | Instala, pasan los tests y funciona por Telegram sin pasos no documentados | pytest 92 passed; saludo y pregunta mixta por Telegram | `local/Telegram/T16-LOCAL-07-*` | Sin claves en el repo ni en el historial |
+| LOCAL · 2026-11-29 | `python -m pytest` con versiones de `requirements-lock.txt` | Suite automatizada completa | 94 passed; 2 avisos deprecados de FastAPI | `local/validacion-final-base.md` | Entorno temporal; pruebas automatizadas con dobles, sin llamadas a Gemini o Heroku |
 
 ## 11. +1 Despliegue verificable (Heroku)
 
@@ -92,8 +93,7 @@ son el prompt de la terminal de quien ejecutó la prueba, no instrucciones de in
 ## Probado, pendiente y simulado
 
 - **Probado:** todo lo anterior, con la fecha y el entorno de cada fila.
-- **Pendiente:** autorizar el ID de
-  Telegram del evaluador en el bot de Heroku cuando lo envíe por vía privada; volver a desplegar en Heroku
-  el coordinador, Maleta y Sitios con los ajustes del 2026-11-23 (ya probados en local).
+- **Pendiente:** autorizar el ID de Telegram del evaluador en el bot de Heroku cuando lo envíe por
+  vía privada.
 - **Simulado:** los datos de equipaje, rutinas/músculos y sitios turísticos son estáticos (`tools.py`
   de cada agente). Gemini, A2A, el control de acceso y Telegram son reales.
