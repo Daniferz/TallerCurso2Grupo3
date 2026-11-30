@@ -1,11 +1,13 @@
 # Versiones exactas probadas con Python 3.12.10 (pip freeze del .venv, 2026-11-21).
 # Instalación reproducible: pip install -r requirements-lock.txt
 # requirements.txt sigue siendo la lista base con rangos.
+# 2026-11-30 (T09): se agregan mcp==2.3.0 y sus dependencias para la herramienta MCP.
 a2a-sdk==1.3.0
 aiologic==0.17.1
 annotated-doc==0.0.6
 annotated-types==0.8.0
 anyio==4.16.0
+attrs==26.1.0
 certifi==2026.10.23
 cffi==2.1.1
 charset-normalizer==3.5.2
@@ -31,6 +33,8 @@ iniconfig==2.3.1
 json-rpc==1.15.0
 jsonpatch==1.47
 jsonpointer==3.12
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
 langchain==1.5.0
 langchain-core==1.8.1
 langchain-google-genai==4.5.0
@@ -40,6 +44,8 @@ langgraph-checkpoint==4.3.2
 langgraph-prebuilt==1.1.2
 langgraph-sdk==0.4.14
 langsmith==0.14.17
+mcp==2.3.0
+mcp-types==2.3.0
 opentelemetry-api==1.45.2
 orjson==3.13.0
 ormsgpack==1.13.1
@@ -53,11 +59,16 @@ pycparser==3.12
 pydantic==2.14.3
 pydantic_core==2.50.4
 Pygments==2.21.0
+PyJWT==2.15.1
 pytest==9.2.0
 python-dotenv==1.2.4
+python-multipart==0.0.34
+pywin32==312; sys_platform == "win32"
 PyYAML==6.0.3
+referencing==0.37.0
 requests==2.34.2
 requests-toolbelt==1.0.0
+rpds-py==2026.9.1
 sniffio==1.3.1
 sse-starlette==3.7.0
 starlette==1.10.0

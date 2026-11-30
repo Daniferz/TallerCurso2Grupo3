@@ -34,7 +34,7 @@
     "hecho",
     "bloqueado"
   ],
-  "como_trabajar": "La rama de esta entrega es entrega-final-curso2. T01-T05 quedaron hechas por Daniella Fernández con evidencia; las tareas T06-T13 siguen pendientes y por asignar. Tomar una tarea a la vez, asignarla y marcarla en_curso antes de programar. Respetar dependencias y las reglas vigentes para PR. Las pruebas automatizadas no llaman a Gemini ni a servicios reales: usar TestClient, dobles, transportes simulados o funciones reemplazadas. Las tareas manuales indican quién debe hacer la acción. Nunca guardar secretos en el repo, documentación, logs ni evidencias.",
+  "como_trabajar": "La rama de esta entrega es entrega-final-curso2. T01-T05 y T09 quedaron hechas por Daniella Fernández con evidencia; T06-T08 y T10-T13 siguen pendientes y por asignar. Tomar una tarea a la vez, asignarla y marcarla en_curso antes de programar. Respetar dependencias y las reglas vigentes para PR. Las pruebas automatizadas no llaman a Gemini ni a servicios reales: usar TestClient, dobles, transportes simulados o funciones reemplazadas. Las tareas manuales indican quién debe hacer la acción. Nunca guardar secretos en el repo, documentación, logs ni evidencias.",
   "criterios_pauta": {
     "base": [
       "Base obligatoria · Agente principal: enrutamiento y ejecución · 1,0",
@@ -166,7 +166,7 @@
     {
       "id": "t09",
       "nombre": "Conectar una herramienta del flujo mediante MCP",
-      "estado": "en_curso",
+      "estado": "hecho",
       "responsable": "Daniella Fernández",
       "depende_de": ["t01", "t05"],
       "criterio_pauta": ["Ampliación · Uso de MCP · +0,5"],
@@ -174,7 +174,8 @@
       "archivos": ["src/coordinador/mcp_cliente.py (nuevo)", "src/coordinador/graph.py", "src/coordinador/prompts.py", "tests/test_mcp_coordinador.py (nuevo)", ".env.example", "requirements-lock.txt (solo si se requiere dependencia)"],
       "entregables": ["Cliente y herramienta MCP integrada", "Prueba de llamada, resultado y efecto observable"],
       "verificacion": ["pytest tests/test_mcp_coordinador.py pasa con MCP simulado.", "La prueba observa la llamada, el resultado y su efecto concreto en la salida o decisión."],
-      "evidencia_esperada": "Traza de herramienta MCP, resultado recibido y efecto en el flujo."
+      "evidencia_esperada": "Traza de herramienta MCP, resultado recibido y efecto en el flujo.",
+      "evidencia": "2026-11-30 LOCAL: pytest tests/test_mcp_coordinador.py: 6 passed, sin red, Gemini ni servicios externos. Cliente y servidor MCP reales del SDK (mcp 2.3.0) sobre transporte en memoria. El agente principal enruta a flujo_presupuesto y el modelo pide transporte_interurbano con argumentos {origen: Santiago, destino: Pucón, personas: 2, ida_y_vuelta: true}; el servidor MCP responde 790 km y $142.200 CLP, ese texto llega al ToolMessage antes de la respuesta y el monto aparece en la salida final (protocolo=mcp). La prueba de fallo devuelve 'No pude consultar el transporte por MCP... No agregué pasajes al presupuesto.' en una línea y sin monto inventado; otra prueba cubre el plazo explícito. Humo local por stdio real contra el servidor incluido: misma llamada y resultado, sin servicios externos. pytest completo: 114 passed, 2 avisos deprecados de FastAPI. requirements-lock coherente con pip freeze (mcp==2.3.0 y mcp-types==2.3.0)."
     },
     {
       "id": "t10",
