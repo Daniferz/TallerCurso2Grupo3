@@ -40,10 +40,13 @@ _ultimo_intento: dict[str, float] = {}
 
 def _urls_a_descubrir() -> list[str]:
     """URLs de URLS_AGENTES, sin espacios, sin barra final y sin duplicados."""
-    urls = (
+    urls = [
         url.strip().rstrip("/")
         for url in os.getenv("URLS_AGENTES", "").split(",")
-    )
+    ]
+    especialista_n8n = os.getenv("URL_N8N_ESPECIALISTA", "").strip().rstrip("/")
+    if especialista_n8n:
+        urls.append(especialista_n8n)
     return list(dict.fromkeys(url for url in urls if url))
 
 

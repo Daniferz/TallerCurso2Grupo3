@@ -126,8 +126,8 @@
     {
       "id": "t06",
       "nombre": "Crear y validar el flujo n8n para un caso A2A adicional",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["t05"],
       "criterio_pauta": ["Ampliación · Flujo adicional A2A con n8n · +1,0"],
       "descripcion": "Manual: crear en la instancia n8n del equipo un especialista para un caso de viaje distinto de la delegación obligatoria. Debe aceptar un encargo A2A, ejecutar trabajo y devolver respuesta utilizable. Guardar exportación reproducible sin credenciales; no acreditar la repetición del flujo obligatorio. Aplicar AGENTS.md, regla 3 (timeout explícito en llamadas de red).",
@@ -135,33 +135,36 @@
       "entregables": ["Exportación n8n sin credenciales", "Instrucciones de importación y configuración no secreta"],
       "verificacion": ["Importar el flujo en n8n y ejecutar el caso de principio a fin.", "La ejecución acepta el encargo, hace el trabajo y entrega respuesta utilizable por el agente llamador."],
       "evidencia_esperada": "Exportación y ejecución n8n con encargo y respuesta del caso adicional.",
+      "evidencia": "2026-11-30: flujo n8n creado y validado, con rama de itinerario propio y rama de delegación al coordinador Heroku para Dani, Pato y Cristian. Exportación en n8n/flujo_coordinador_t06_completo.json y evidencias visuales en evidencias/taller-implementacion/n8n/: flujo coordinador, flujo propio y respuesta JSON asociada.",
       "tipo": "manual"
     },
     {
       "id": "t07",
       "nombre": "Integrar el especialista n8n en el coordinador y usar su resultado A2A",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "en_curso",
+      "responsable": "Cristian Meza",
       "depende_de": ["t06"],
       "criterio_pauta": ["Ampliación · Flujo adicional A2A con n8n · +1,0"],
       "descripcion": "Extender el catálogo/cliente del coordinador para descubrir y llamar por A2A al especialista n8n y usar su respuesta en el caso adicional. Preservar la delegación obligatoria. Configurar URL y clave mediante variables de entorno, sin valores reales en el repo. Probar con transporte y agente simulados.",
       "archivos": ["src/coordinador/catalogo.py", "src/coordinador/cliente.py", "src/coordinador/graph.py", ".env.example", "tests/test_a2a_n8n.py (nuevo)"],
       "entregables": ["Configuración documentada con variables ficticias", "Prueba de descubrimiento, encargo, respuesta y uso"],
       "verificacion": ["pytest tests/test_a2a_n8n.py pasa sin red real.", "La prueba demuestra que la respuesta del especialista completa o cambia el resultado.", "Las pruebas de A2A obligatorio siguen pasando."],
-      "evidencia_esperada": "Traza correlacionada del encargo, ejecución n8n, respuesta y uso por el coordinador."
+      "evidencia_esperada": "Traza correlacionada del encargo, ejecución n8n, respuesta y uso por el coordinador.",
+      "evidencia": "2026-11-30 LOCAL: el catálogo incorpora URL_N8N_ESPECIALISTA, el cliente envía CLAVE_N8N_ESPECIALISTA y tests/test_a2a_n8n.py demuestra descubrimiento/configuración simulada, encargo de itinerario, respuesta del especialista y uso en la salida del coordinador. Exportación A2A n8n en n8n/flujo_especialista_n8n_a2a.json; suite completa: 111 passed. Pendiente importar/activar el flujo A2A en n8n, reemplazar la URL pública de la Agent Card y repetir la traza con transporte real."
     },
     {
       "id": "t08",
       "nombre": "Persistir memoria y retomar el mismo hilo tras reiniciar el proceso",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["t01", "t05"],
       "criterio_pauta": ["Ampliación · Memoria persistente · +0,5"],
       "descripcion": "Complementar el MemorySaver volátil con un checkpointer durable configurable que conserve la interfaz actual. Documentar almacenamiento y límites. Verificar con dos procesos que el segundo carga y utiliza el estado del mismo hilo. No persistir secretos.",
       "archivos": ["src/coordinador/graph.py", "src/coordinador/memoria.py (nuevo)", "tests/test_memoria_persistente.py (nuevo)", ".env.example", "requirements-lock.txt (solo si se requiere dependencia)"],
       "entregables": ["Configuración de memoria durable", "Prueba entre procesos usando almacenamiento temporal", "Variables documentadas sin secretos"],
       "verificacion": ["pytest tests/test_memoria_persistente.py pasa sin red ni Gemini.", "Tras terminar el primer proceso y crear otro, el segundo usa el estado previo del hilo."],
-      "evidencia_esperada": "Salida de dos procesos con el mismo hilo y demostración del estado recuperado."
+      "evidencia_esperada": "Salida de dos procesos con el mismo hilo y demostración del estado recuperado.",
+      "evidencia": "2026-11-30 LOCAL: el coordinador usa un checkpointer SQLite asíncrono configurable mediante MEMORIA_COORDINADOR y RUTA_MEMORIA_COORDINADOR; tests/test_memoria_persistente.py crea dos procesos independientes con el mismo hilo y el segundo recupera 'primer mensaje' antes de agregar 'segundo mensaje'. Suite completa: 109 passed y 2 avisos deprecados de FastAPI."
     },
     {
       "id": "t09",

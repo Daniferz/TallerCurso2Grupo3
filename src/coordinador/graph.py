@@ -24,7 +24,6 @@ from langchain_core.messages import (
     ToolMessage,
 )
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from pydantic import BaseModel, Field
 
@@ -44,6 +43,7 @@ from .prompts import (
     TEXTO_SIN_PRESUPUESTO,
 )
 from .tools import checklist_documentos, estimar_presupuesto
+from .memoria import crear_checkpointer, preparar_memoria
 
 
 load_dotenv()
@@ -647,11 +647,13 @@ grafo.add_edge("flujo_presupuesto", END)
 grafo.add_edge("flujo_preparativos", END)
 grafo.add_edge("agente_remoto", END)
 grafo.add_edge("sin_agente", END)
-graph = grafo.compile(checkpointer=MemorySaver())
+checkpointer = crear_checkpointer()
+graph = grafo.compile(checkpointer=checkpointer)
 
 
 async def responder(texto: str, context_id: str) -> str:
     """Procesa una pregunta y devuelve el texto final del coordinador."""
+    await preparar_memoria(checkpointer)
     resultado = await graph.ainvoke(
         {"messages": [{"role": "user", "content": texto}]},
         config={"configurable": {"thread_id": context_id}},
@@ -673,6 +675,7 @@ def _traza_flujo(datos: dict) -> None:
 
 async def saltos(texto: str) -> None:
     """Muestra el flujo o agente elegido, la traza ReAct y el nodo final recorrido."""
+    await preparar_memoria(checkpointer)
     config = {"configurable": {"thread_id": str(uuid.uuid4())}}
     total = 0
     async for actualizacion in graph.astream(
