@@ -180,7 +180,8 @@
     {
       "id": "t10",
       "nombre": "Preparar y ejecutar evaluación avanzada versionada",
-      "estado": "en_curso",
+      "estado": "hecho",
+      "evidencia": "2026-11-30 LOCAL (Patricio): evaluaciones/casos_avanzados_v1.json con 12 casos versionados (presupuesto ReAct con herramientas internas y MCP, preparativos y delegación A2A), separados de las pruebas base. scripts/evaluar_casos_avanzados.py los corre por el grafo real con dobles (sin Gemini ni red) y muestra el estado por caso: 12 de 12 pasan. Con --alterar, las salidas simuladas con una cifra cambiada se reportan como FALLA (6 de 6 casos con cifras). Primer intento del evaluador: detectaba 1 de 4 alteraciones (comparaba cifras como conjunto); definitivo: compara cuántas veces aparece cada cifra. pytest tests/test_evaluacion_avanzada.py: 9 passed; suite completa: 123 passed. Resultados en evaluaciones/resultados/ y evidencia en evidencias/taller-implementacion/local/TareaFinal-LOCAL-t10-evaluacion-avanzada.md.",
       "responsable": "Patricio Vergara",
       "depende_de": ["t01", "t04", "t05"],
       "criterio_pauta": ["Ampliación · Evaluación o control avanzado · +0,5"],
