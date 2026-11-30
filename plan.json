@@ -166,8 +166,8 @@
     {
       "id": "t09",
       "nombre": "Conectar una herramienta del flujo mediante MCP",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "en_curso",
+      "responsable": "Daniella Fernández",
       "depende_de": ["t01", "t05"],
       "criterio_pauta": ["Ampliación · Uso de MCP · +0,5"],
       "descripcion": "Añadir una herramienta que el agente principal invoque mediante MCP cuando el flujo la necesite, y usar su resultado en la respuesta/decisión. Las herramientas LangChain internas no cuentan. En pruebas reemplazar el transporte o servidor MCP, sin servicios reales.",
