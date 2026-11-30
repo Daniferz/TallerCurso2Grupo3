@@ -141,7 +141,7 @@
     {
       "id": "t07",
       "nombre": "Integrar el especialista n8n en el coordinador y usar su resultado A2A",
-      "estado": "en_curso",
+      "estado": "hecho",
       "responsable": "Cristian Meza",
       "depende_de": ["t06"],
       "criterio_pauta": ["Ampliación · Flujo adicional A2A con n8n · +1,0"],
@@ -150,7 +150,7 @@
       "entregables": ["Configuración documentada con variables ficticias", "Prueba de descubrimiento, encargo, respuesta y uso"],
       "verificacion": ["pytest tests/test_a2a_n8n.py pasa sin red real.", "La prueba demuestra que la respuesta del especialista completa o cambia el resultado.", "Las pruebas de A2A obligatorio siguen pasando."],
       "evidencia_esperada": "Traza correlacionada del encargo, ejecución n8n, respuesta y uso por el coordinador.",
-      "evidencia": "2026-11-30 LOCAL: el catálogo incorpora URL_N8N_ESPECIALISTA, el cliente envía CLAVE_N8N_ESPECIALISTA y tests/test_a2a_n8n.py demuestra descubrimiento/configuración simulada, encargo de itinerario, respuesta del especialista y uso en la salida del coordinador. Exportación A2A n8n en n8n/flujo_especialista_n8n_a2a.json; suite completa: 111 passed. Pendiente importar/activar el flujo A2A en n8n, reemplazar la URL pública de la Agent Card y repetir la traza con transporte real."
+      "evidencia": "2026-11-30 LOCAL: el catálogo incorpora URL_N8N_ESPECIALISTA, el cliente envía CLAVE_N8N_ESPECIALISTA y tests/test_a2a_n8n.py demuestra descubrimiento/configuración simulada. Suite completa: 111 passed. HEROKU: la traza real muestra Telegram → coordinador → Especialista n8n de Itinerarios → respuesta_a2a → Telegram con HTTP 200. Evidencia: evidencias/taller-implementacion/heroku/T07-HEROKU-n8n-a2a.txt."
     },
     {
       "id": "t08",
