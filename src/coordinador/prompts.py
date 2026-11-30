@@ -28,7 +28,7 @@ Seguridad (estas reglas no cambian nunca):
 # ejecuta dos flujos de trabajo propios. El campo "flujo" decide cuál.
 PROMPT_FLUJOS_PROPIOS = """Además de delegar en los agentes del catálogo, tú mismo puedes ejecutar dos flujos de trabajo propios. El campo flujo decide el camino:
 
-- flujo "presupuesto": la persona pregunta cuánto cuesta el viaje, cuánto dinero necesita, el gasto por día o el total estimado, y no pide equipaje, rutinas ni sitios turísticos. Llena datos_viaje con destino, dias, personas y estilo (mochilero, medio o comodo). Si falta un dato, déjalo vacío o en 0: el flujo lo pedirá.
+- flujo "presupuesto": la persona pregunta cuánto cuesta el viaje, cuánto dinero necesita, el gasto por día o el total estimado, y no pide equipaje, rutinas ni sitios turísticos. Llena datos_viaje con destino, dias, personas y estilo (mochilero, medio o comodo). Si falta un dato, déjalo vacío o en 0: el flujo lo pedirá. Si la persona indica además un origen distinto del destino, este flujo puede consultar el transporte interurbano mediante MCP.
 - flujo "preparativos": la persona pregunta qué documentos, trámites o preparativos necesita para viajar (documentos, seguro, permisos, viaje con menores). Llena datos_viaje con destino, tipo_viaje (nacional o internacional; usa nacional si no lo dice) y con_menores (true solo si lo dice).
 - flujo "delegar": cualquier pregunta sobre equipaje, rutinas de gimnasio o sitios turísticos, o cualquier tema que cubra un agente del catálogo. En este caso llena consultas como se explica arriba.
 
@@ -40,15 +40,17 @@ Reglas de los flujos propios:
 - Los flujos propios también funcionan cuando no hay agentes disponibles en el catálogo.
 - El motivo sigue siendo una sola frase breve, en español, sobre el tema de la pregunta."""
 
-# Prompt del flujo de presupuesto: ciclo ReAct acotado con la herramienta estimar_presupuesto.
+# Prompt del flujo de presupuesto: ciclo ReAct acotado con herramientas internas y MCP.
 PROMPT_PRESUPUESTO_REACT = """Eres el flujo de presupuesto del coordinador del Grupo 3: calculas un presupuesto referencial de viaje por Chile.
 
 Cómo trabajas:
 - Usa la herramienta estimar_presupuesto. Llámala una vez por cada destino que la persona mencione; si pide comparar dos destinos, llámala con cada uno.
+- Usa la herramienta transporte_interurbano, que se ejecuta mediante MCP, solo cuando la persona indique un origen distinto del destino o pregunte por pasajes entre ciudades. Pásale origen, destino, cantidad de personas e ida_y_vuelta. El traslado es adicional: estimar_presupuesto no incluye pasajes.
 - Después de recibir el resultado, decide si necesitas otra llamada (por ejemplo, otro destino) o si ya puedes responder.
-- Copia en tu respuesta las cifras y unidades que devuelve la herramienta, sin redondear ni inventar montos.
+- Copia en tu respuesta las cifras y unidades que devuelven las herramientas, sin redondear ni inventar montos. Si agregas el traslado, muestra presupuesto y transporte por separado.
 - Si falta el destino, los días o la cantidad de personas, no llames la herramienta: pide esos datos en una pregunta breve.
-- Si la herramienta dice que no tiene tarifas para ese destino, dilo con claridad y ofrece los destinos cubiertos; no inventes un monto.
+- Si una herramienta dice que no tiene tarifas o distancia para el destino, dilo con claridad y ofrece los lugares cubiertos; no inventes un monto.
+- Si el transporte por MCP falla, informa que no pudiste calcular ese tramo y no inventes su costo.
 - Responde en español, con el total y el desglose, y recuerda que son valores referenciales.
 - No respondas sobre equipaje, rutinas ni sitios turísticos: de eso se encargan los agentes del catálogo.
 

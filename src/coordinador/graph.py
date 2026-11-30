@@ -33,6 +33,12 @@ from src.canal.telegram import avisar_chat
 
 from .catalogo import AgenteDescubierto, descubrir
 from .cliente import AgenteNoDisponible, preguntar
+from .mcp_cliente import (
+    HERRAMIENTA_TRANSPORTE,
+    MCPNoDisponible,
+    herramienta_transporte,
+    llamar_herramienta_mcp,
+)
 from .prompts import (
     FRASES_PROTEGIDAS,
     LARGO_MAXIMO_MOTIVO,
@@ -70,8 +76,9 @@ HERRAMIENTAS = {
     "checklist_documentos": checklist_documentos,
 }
 
-# El flujo de presupuesto usa el modelo con herramientas; el resto de los nodos no.
-modelo_herramientas = modelo.bind_tools([estimar_presupuesto])
+# El flujo de presupuesto usa el modelo con herramientas; la herramienta MCP
+# se expone al modelo, pero el grafo la ejecuta por el protocolo MCP.
+modelo_herramientas = modelo.bind_tools([estimar_presupuesto, herramienta_transporte])
 
 
 class DatosViaje(BaseModel):
@@ -435,16 +442,29 @@ def _entrada_presupuesto(datos: dict, pregunta: str) -> str:
     )
 
 
-def _ejecutar_herramienta(llamada: dict) -> str:
-    """Ejecuta una herramienta pedida por el modelo; cualquier falla vuelve como texto."""
+async def _ejecutar_herramienta(llamada: dict) -> tuple[str, str]:
+    """Ejecuta una herramienta interna o MCP y devuelve (resultado, protocolo)."""
     nombre = llamada.get("name") or ""
+    argumentos = llamada.get("args") or {}
+    if nombre == HERRAMIENTA_TRANSPORTE:
+        try:
+            return await llamar_herramienta_mcp(nombre, argumentos), "mcp"
+        except MCPNoDisponible as error:
+            return (
+                f"No pude consultar el transporte por MCP: {en_una_linea(error)}. "
+                "No agregué pasajes al presupuesto.",
+                "mcp",
+            )
     herramienta = HERRAMIENTAS.get(nombre)
     if herramienta is None:
-        return f"No tengo la herramienta {nombre or 'sin nombre'}: no la puedo usar."
+        return (
+            f"No tengo la herramienta {nombre or 'sin nombre'}: no la puedo usar.",
+            "interna",
+        )
     try:
-        return herramienta.invoke(llamada.get("args") or {})
+        return herramienta.invoke(argumentos), "interna"
     except Exception as error:
-        return f"No se pudo usar {nombre}: {en_una_linea(error)}"
+        return f"No se pudo usar {nombre}: {en_una_linea(error)}", "interna"
 
 
 async def flujo_presupuesto(estado: EstadoSupervisor, config=None) -> dict:
@@ -486,12 +506,13 @@ async def flujo_presupuesto(estado: EstadoSupervisor, config=None) -> dict:
             }
 
         for llamada in llamadas:
-            resultado = _ejecutar_herramienta(llamada)
+            resultado, protocolo = await _ejecutar_herramienta(llamada)
             usadas.append(
                 {
                     "herramienta": llamada.get("name") or "",
                     "argumentos": llamada.get("args") or {},
                     "resultado": resultado,
+                    "protocolo": protocolo,
                 }
             )
             mensajes.append(
@@ -518,7 +539,7 @@ async def flujo_preparativos(estado: EstadoSupervisor, config=None) -> dict:
         "con_menores": bool(datos.get("con_menores")),
         "destino": datos.get("destino") or "",
     }
-    resultado = _ejecutar_herramienta(
+    resultado, protocolo = await _ejecutar_herramienta(
         {"name": "checklist_documentos", "args": argumentos}
     )
     return {
@@ -530,6 +551,7 @@ async def flujo_preparativos(estado: EstadoSupervisor, config=None) -> dict:
                 "herramienta": "checklist_documentos",
                 "argumentos": argumentos,
                 "resultado": resultado,
+                "protocolo": protocolo,
             }
         ],
         "parada": "respuesta_directa",
@@ -664,6 +686,7 @@ def _traza_flujo(datos: dict) -> None:
     print(f"  flujo: {datos.get('flujo', 'sin flujo')}")
     for uso in datos.get("herramientas_usadas") or []:
         print(f"  herramienta: {uso.get('herramienta')} {uso.get('argumentos')}")
+        print(f"    protocolo: {uso.get('protocolo') or 'interna'}")
         print(f"    resultado: {_resumen(uso.get('resultado'))}")
     print(f"  iteraciones: {datos.get('iteraciones', 0)}")
     print(f"  parada: {datos.get('parada') or 'sin parada'}")
