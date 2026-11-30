@@ -37,6 +37,8 @@ os.environ["GOOGLE_API_KEY"] = "clave-falsa-de-evaluacion"
 os.environ["URLS_AGENTES"] = ""
 os.environ["TELEGRAM_TOKEN"] = ""
 os.environ["TELEGRAM_CHAT_AVISO"] = ""
+# La evaluación no toca la memoria persistente del coordinador (t08): usa memoria en RAM.
+os.environ["MEMORIA_COORDINADOR"] = "memory"
 
 import httpx  # noqa: E402
 from langchain_core.messages import AIMessage, ToolMessage  # noqa: E402

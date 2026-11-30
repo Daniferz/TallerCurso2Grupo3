@@ -1,0 +1,158 @@
+{
+  "name": "T06 · n8n + Coordinador + Tres agentes",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "t06-coordinador-tres-agentes",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d6000000-0000-4000-8000-000000000001",
+      "name": "Recibir encargo de viaje",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [200, 300],
+      "webhookId": "d6000000-0000-4000-8000-000000000101"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            { "id": "encargo", "name": "encargo", "value": "={{ $json.body?.encargo ?? $json.encargo ?? \"consulta\" }}", "type": "string" },
+            { "id": "texto", "name": "texto", "value": "={{ $json.body?.texto ?? $json.texto ?? $json.body?.pregunta ?? $json.pregunta ?? \"\" }}", "type": "string" },
+            { "id": "destino", "name": "destino", "value": "={{ $json.body?.destino ?? $json.destino ?? \"\" }}", "type": "string" },
+            { "id": "dias", "name": "dias", "value": "={{ Number($json.body?.dias ?? $json.dias ?? 0) }}", "type": "number" },
+            { "id": "presupuesto", "name": "presupuesto", "value": "={{ $json.body?.presupuesto ?? $json.presupuesto ?? \"economico\" }}", "type": "string" },
+            { "id": "personas", "name": "personas", "value": "={{ Number($json.body?.personas ?? $json.personas ?? 1) }}", "type": "number" },
+            { "id": "conversacion_id", "name": "conversacion_id", "value": "={{ String($json.body?.conversacion_id ?? $json.conversacion_id ?? \"n8n-t06\") }}", "type": "string" }
+          ]
+        }
+      },
+      "id": "d6000000-0000-4000-8000-000000000002",
+      "name": "Normalizar encargo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            { "id": "d6000000-0000-4000-8000-000000000201", "leftValue": "={{ $json.encargo }}", "rightValue": "itinerario", "operator": { "type": "string", "operation": "equals" } }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "d6000000-0000-4000-8000-000000000003",
+      "name": "¿Es el caso adicional de itinerario?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const entrada = $input.first().json;\nconst destino = String(entrada.destino ?? '').trim();\nconst dias = Number(entrada.dias ?? 0);\nconst personas = Number(entrada.personas ?? 1);\nconst presupuesto = String(entrada.presupuesto ?? 'economico').trim().toLowerCase();\nif (!destino || !Number.isInteger(dias) || dias < 1 || dias > 7) {\n  return [{ json: { ok: false, tipo: 'especialista_itinerario', respuesta: 'El encargo necesita un destino y entre 1 y 7 días.' } }];\n}\nconst lugares = { valparaiso: ['Paseo 21 de Mayo', 'Ascensor Artillería', 'La Sebastiana'], santiago: ['Cerro San Cristóbal', 'Barrio Lastarria', 'Museo Chileno de Arte Precolombino'], pucon: ['Plaza de Armas de Pucón', 'Lago Villarrica', 'Playa Grande'] };\nconst clave = destino.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();\nconst sugerencias = lugares[clave] ?? ['plaza principal', 'paseo público de bajo costo', 'museo o mirador local'];\nconst itinerario = Array.from({ length: dias }, (_, indice) => ({ dia: indice + 1, actividad: sugerencias[indice % sugerencias.length], costo: presupuesto === 'economico' ? 'gratuito o bajo' : 'referencial' }));\nreturn [{ json: { ok: true, tipo: 'especialista_itinerario', encargo: 'itinerario', destino, dias, personas, presupuesto, itinerario, respuesta: 'Itinerario económico de ' + dias + ' día(s) para ' + personas + ' persona(s) en ' + destino + ': ' + itinerario.map(item => 'Día ' + item.dia + ', ' + item.actividad + ' (' + item.costo + ')').join('; ') + '.' } }];"
+      },
+      "id": "d6000000-0000-4000-8000-000000000004",
+      "name": "Especialista n8n · Ejecutar itinerario",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 180]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "d6000000-0000-4000-8000-000000000005",
+      "name": "Responder itinerario n8n",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [1240, 180]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://COORDINADOR-HEROKU.example.com/chat",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ texto: $json.texto, conversacion_id: $json.conversacion_id }) }}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "d6000000-0000-4000-8000-000000000006",
+      "name": "Coordinador Heroku · Dani/Pato/Cristian",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, 420],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "d6000000-0000-4000-8000-000000000007",
+      "name": "Responder especialista A2A",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [1240, 420]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const error = $input.first().json.error ?? $input.first().json;\nreturn [{ json: { ok: false, respuesta: 'No fue posible consultar al coordinador.', detalle: String(error.message ?? error).replace(/\\s+/g, ' ').trim() } }];"
+      },
+      "id": "d6000000-0000-4000-8000-000000000008",
+      "name": "Preparar error sin stack trace",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1240, 620]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": { "responseCode": 502 }
+      },
+      "id": "d6000000-0000-4000-8000-000000000009",
+      "name": "Responder error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [1500, 620]
+    }
+  ],
+  "connections": {
+    "Recibir encargo de viaje": { "main": [[{ "node": "Normalizar encargo", "type": "main", "index": 0 }]] },
+    "Normalizar encargo": { "main": [[{ "node": "¿Es el caso adicional de itinerario?", "type": "main", "index": 0 }]] },
+    "¿Es el caso adicional de itinerario?": {
+      "main": [
+        [{ "node": "Especialista n8n · Ejecutar itinerario", "type": "main", "index": 0 }],
+        [{ "node": "Coordinador Heroku · Dani/Pato/Cristian", "type": "main", "index": 0 }]
+      ]
+    },
+    "Especialista n8n · Ejecutar itinerario": { "main": [[{ "node": "Responder itinerario n8n", "type": "main", "index": 0 }]] },
+    "Coordinador Heroku · Dani/Pato/Cristian": {
+      "main": [
+        [{ "node": "Responder especialista A2A", "type": "main", "index": 0 }],
+        [{ "node": "Preparar error sin stack trace", "type": "main", "index": 0 }]
+      ]
+    },
+    "Preparar error sin stack trace": { "main": [[{ "node": "Responder error", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": []
+}
