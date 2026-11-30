@@ -6,6 +6,8 @@ companeros.json
 
 # Los ZIP se generan para entregar; no se versionan en el repositorio.
 *.zip
+data/*.sqlite
+data/*.sqlite-*
 
 # Capturas originales sin anonimizar; solo se comparten las copias redactadas.
 /evidencias/taller-implementacion/heroku/Telegram/originales-locales/

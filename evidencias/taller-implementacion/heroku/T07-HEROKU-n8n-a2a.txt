@@ -1,0 +1,16 @@
+T07 · HEROKU · Coordinador → especialista n8n por A2A · 2026-11-30
+
+Solicitud: itinerario económico de 2 días en Valparaíso.
+Conversación: <ID-TELEGRAM>
+
+[2026-11-30 21:24:13] Coordinador POST /chat -> PERMITIDO
+[2026-11-30 21:24:16] POST /chat -> HTTP 200
+[2026-11-30 21:24:16] chat <ID-TELEGRAM> -> flujo: delegar; agente:
+Especialista n8n de Itinerarios; terminación: respuesta_a2a; iteraciones: 0
+[2026-11-30 21:24:16] Telegram -> agente: Especialista n8n de Itinerarios
+Respuesta: itinerario económico para Valparaíso; Día 1: Paseo 21 de Mayo
+(gratuito o bajo costo).
+[2026-11-30 21:24:16] POST /telegram -> HTTP 200
+
+Resultado: el coordinador eligió el especialista n8n, recibió su respuesta A2A
+y la devolvió al chat de Telegram. IDs e IPs fueron anonimizados.

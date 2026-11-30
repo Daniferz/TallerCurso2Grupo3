@@ -14,7 +14,7 @@ import httpx
 
 from dotenv import load_dotenv
 
-from src.comun.acceso import aviso_listas_desparejas, encabezados_para
+from src.comun.acceso import ENCABEZADO, aviso_listas_desparejas, encabezados_para
 
 from a2a.client import A2ACardResolver, Client, ClientConfig, ClientCallContext, create_client
 from a2a.client.errors import A2AClientError, AgentCardResolutionError
@@ -59,8 +59,14 @@ class AgenteNoDisponible(A2AClientError):
 def _http_para(destino: str) -> httpx.AsyncClient:
     """Cliente HTTP con la clave del agente de `destino`, creado una sola vez."""
     if destino not in _https:
+        encabezados = encabezados_para(destino)
+        n8n_url = os.getenv("URL_N8N_ESPECIALISTA", "").strip().rstrip("/")
+        if n8n_url and destino.rstrip("/") == n8n_url:
+            clave = os.getenv("CLAVE_N8N_ESPECIALISTA", "").strip()
+            if clave:
+                encabezados = {ENCABEZADO: clave}
         _https[destino] = httpx.AsyncClient(
-            timeout=TIEMPO_ESPERA, headers=encabezados_para(destino)
+            timeout=TIEMPO_ESPERA, headers=encabezados
         )
     return _https[destino]
 

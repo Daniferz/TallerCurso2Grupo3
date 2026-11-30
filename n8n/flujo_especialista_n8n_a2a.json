@@ -1,0 +1,72 @@
+{
+  "name": "T07 · Especialista n8n A2A itinerarios",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "especialista-itinerario-a2a", "responseMode": "responseNode", "options": {} },
+      "id": "a7000000-0000-4000-8000-000000000001",
+      "name": "Recibir mensaje A2A",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [240, 300],
+      "webhookId": "a7000000-0000-4000-8000-000000000101"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const entrada = $input.first().json;\nconst cuerpo = entrada.body ?? entrada;\nconst mensaje = cuerpo.params?.message ?? cuerpo.message ?? {};\nconst partes = mensaje.parts ?? [];\nconst texto = partes.map(parte => parte.text ?? '').join(' ').trim();\nconst destino = /en ([A-Za-zÁÉÍÓÚáéíóúÑñ ]+)/i.exec(texto)?.[1]?.trim() || 'el destino solicitado';\nconst dias = Number(/(\\d+) días?/i.exec(texto)?.[1] || 1);\nconst lugares = { valparaiso: ['Paseo 21 de Mayo', 'Ascensor Artillería', 'La Sebastiana'], santiago: ['Cerro San Cristóbal', 'Barrio Lastarria'], pucon: ['Plaza de Armas de Pucón', 'Lago Villarrica'] };\nconst clave = destino.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();\nconst opciones = lugares[clave] ?? ['plaza principal', 'mirador local'];\nconst actividades = Array.from({ length: Math.min(Math.max(dias, 1), 7) }, (_, indice) => 'Día ' + (indice + 1) + ': ' + opciones[indice % opciones.length] + ' (gratuito o bajo costo)');\nconst respuesta = 'Itinerario económico para ' + destino + ': ' + actividades.join('; ') + '.';\nreturn [{ json: { jsonrpc: '2.0', id: cuerpo.id ?? 'n8n-a2a', result: { kind: 'message', messageId: 'n8n-respuesta-a2a', role: 'agent', contextId: mensaje.contextId ?? 'n8n-a2a', parts: [{ kind: 'text', text: respuesta }] } } }];"
+      },
+      "id": "a7000000-0000-4000-8000-000000000002",
+      "name": "Ejecutar especialista A2A",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 300]
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ $json }}", "options": { "responseCode": 200 } },
+      "id": "a7000000-0000-4000-8000-000000000003",
+      "name": "Responder A2A",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [800, 300]
+    },
+    {
+      "parameters": { "httpMethod": "GET", "path": "especialista-itinerario-a2a/.well-known/agent-card.json", "responseMode": "responseNode", "options": {} },
+      "id": "a7000000-0000-4000-8000-000000000004",
+      "name": "Publicar Agent Card n8n",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [240, 560],
+      "webhookId": "a7000000-0000-4000-8000-000000000104"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: { name: 'Especialista n8n de Itinerarios', description: 'Genera itinerarios económicos de viaje por destino y días.', version: '1.0.0', url: 'https://TU-INSTANCIA.n8n.cloud/webhook/especialista-itinerario-a2a', capabilities: { streaming: false }, defaultInputModes: ['text'], defaultOutputModes: ['text'], skills: [{ id: 'itinerario_economico', name: 'Itinerario económico', description: 'Crea un itinerario de bajo costo por destino y días.', examples: ['Genera un itinerario económico de 2 días en Valparaíso.'] }] } }];"
+      },
+      "id": "a7000000-0000-4000-8000-000000000005",
+      "name": "Construir Agent Card",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 560]
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ $json }}", "options": { "responseCode": 200 } },
+      "id": "a7000000-0000-4000-8000-000000000006",
+      "name": "Responder Agent Card",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [800, 560]
+    }
+  ],
+  "connections": {
+    "Recibir mensaje A2A": { "main": [[{ "node": "Ejecutar especialista A2A", "type": "main", "index": 0 }]] },
+    "Ejecutar especialista A2A": { "main": [[{ "node": "Responder A2A", "type": "main", "index": 0 }]] },
+    "Publicar Agent Card n8n": { "main": [[{ "node": "Construir Agent Card", "type": "main", "index": 0 }]] },
+    "Construir Agent Card": { "main": [[{ "node": "Responder Agent Card", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": []
+}
