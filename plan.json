@@ -180,8 +180,8 @@
     {
       "id": "t10",
       "nombre": "Preparar y ejecutar evaluación avanzada versionada",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "en_curso",
+      "responsable": "Patricio Vergara",
       "depende_de": ["t01", "t04", "t05"],
       "criterio_pauta": ["Ampliación · Evaluación o control avanzado · +0,5"],
       "descripcion": "Crear un conjunto independiente y versionado de casos con entradas y resultados esperados; registrar resultados observados. Incluir casos útiles del viaje y mantenerlos separados de pruebas de base para no acreditar dos veces el mismo trabajo. Ejecutar con dobles, sin Gemini ni red.",
@@ -194,7 +194,7 @@
       "id": "t11",
       "nombre": "Añadir observabilidad avanzada para diagnosticar fallos de flujo",
       "estado": "pendiente",
-      "responsable": "por asignar",
+      "responsable": "Patricio Vergara",
       "depende_de": ["t01", "t04", "t05"],
       "criterio_pauta": ["Ampliación · Rendimiento, costo u observabilidad avanzada · +0,5"],
       "descripcion": "Instrumentar un problema concreto (fallo/timeout A2A o herramienta) con trazas y métricas de conversación no sensible, ruta, duración, intentos y resultado terminal. Excluir claves, tokens, texto sensible y stack traces. Aplicar AGENTS.md, reglas 3 y 4.",
@@ -207,7 +207,7 @@
       "id": "t12",
       "nombre": "Actualizar la documentación reproducible al terminar las pruebas",
       "estado": "pendiente",
-      "responsable": "por asignar",
+      "responsable": "Patricio Vergara",
       "depende_de": ["t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08", "t09", "t10", "t11"],
       "criterio_pauta": [
         "Base obligatoria · Despliegue · 0,5",
@@ -227,7 +227,7 @@
       "id": "t13",
       "nombre": "Guardar el paquete final de evidencias de la base y ampliaciones",
       "estado": "pendiente",
-      "responsable": "por asignar",
+      "responsable": "Patricio Vergara",
       "depende_de": ["t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08", "t09", "t10", "t11", "t12"],
       "criterio_pauta": [
         "Base obligatoria · Agente principal: enrutamiento y ejecución · 1,0",
