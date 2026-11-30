@@ -6,6 +6,9 @@ observaciones**, y enlaza la evidencia (captura y/o registro). `local/` contiene
 computadores del grupo; `heroku/`, la versión desplegada. **Ninguna ejecución LOCAL se presenta como
 producción.**
 
+> **Tarea final del Curso 2:** el índice de esa entrega, criterio por criterio de su pauta, está en
+> [entrega-final/README.md](entrega-final/README.md). Esta página sigue siendo el índice del taller de implementación.
+
 Convenciones: claves, tokens, IDs de Telegram, IPs y correos están tapados o reemplazados
 (`<ID-de-Patricio>`, `<IP-de-prueba>`, etc.). Las rutas `PS C:\...` que aparecen en algunos registros
 son el prompt de la terminal de quien ejecutó la prueba, no instrucciones de instalación.

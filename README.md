@@ -6,69 +6,85 @@ mismo chat con la etiqueta `[Nombre del agente]`.
 
 ## Guía de evaluación · Tarea final del Curso 2
 
+Estado al 2026-11-30. Todas las pruebas, criterio por criterio, están en el
+[paquete de evidencias de la entrega final](evidencias/taller-implementacion/entrega-final/README.md).
+Cada evidencia indica entorno y fecha, solicitud, resultado esperado, resultado obtenido y observaciones.
+
 ### Alcance y flujos
 
-El sistema ayuda a preparar un viaje por Chile. El coordinador recibe la solicitud, decide qué
-especialista corresponde y le delega el trabajo por A2A. El resultado vuelve al mismo chat.
+El sistema ayuda a preparar un viaje por Chile desde un solo chat. El **coordinador** es el agente
+principal: recibe la solicitud, el supervisor (Gemini, salida estructurada `Decision`) elige uno de
+tres caminos y el grafo LangGraph lo ejecuta.
 
-| Flujo | Solicitud de ejemplo | Trabajo ejecutado | Evidencia |
+| Camino | Solicitud de ejemplo | Qué ejecuta | Resultado esperado |
 |---|---|---|---|
-| Maleta | “¿Qué llevo para Pucón 3 días en invierno?” | El coordinador deriva a Maleta; `lista_equipaje` consulta la guía estática. | [Recorridos del coordinador](evidencias/taller-implementacion/local/T15-LOCAL-saltos-coordinador-rutas.txt) |
-| Entrenamiento | “Arma una rutina de pecho para fuerza, 5 días.” | Deriva a Entrenamiento; el agente usa `rutina` y compone la respuesta. | [Flujos ReAct de los agentes](evidencias/taller-implementacion/local/T15-LOCAL-saltos-agentes-individuales.txt) |
-| Sitios turísticos | “¿Qué sitios puedo visitar en Valparaíso?” | Deriva a Sitios; `listado_sitios_turisticos` entrega los datos registrados. | [Caso multitema y respuesta](evidencias/taller-implementacion/local/T07-varios-agentes.md) |
+| `presupuesto` (trabajo propio, **ReAct**) | "¿Cuánto cuesta ir a Pucón 3 días con 2 personas, estilo medio?" | Ciclo modelo → herramienta → modelo con `estimar_presupuesto` (interna) y `transporte_interurbano` (**MCP**). Tope de 4 iteraciones | Total estimado $396.000; parada `respuesta_modelo`, o `limite_iteraciones` si el modelo insiste |
+| `preparativos` (trabajo propio) | "Viajo a Lima con mi hijo de 8 años, ¿qué documentos necesito?" | `checklist_documentos` y respuesta directa | Lista de documentos; parada `respuesta_directa` |
+| `delegar` (**A2A**) | "¿Qué llevo en la maleta para Pucón 3 días en invierno?" | Encargo por A2A al especialista: Maleta (Dani), Entrenamiento (Pato), Sitios turísticos (Cristian) o el Especialista n8n de Itinerarios | Respuesta del especialista con su etiqueta; `respuesta_a2a`, `respuesta_parcial`, `agente_no_disponible` o `sin_agente` |
 
-### Estado de la base obligatoria
+Cada respuesta de `/chat` trae `agente`, `flujo`, `terminacion` e `iteraciones`. Con
+`python main.py coordinador "pregunta" --saltos` se ve el recorrido nodo por nodo, cada herramienta con
+su protocolo (`interna` o `mcp`) y la condición de parada.
 
-| Criterio | Estado y evidencia |
-|---|---|
-| Enrutamiento a trabajos distintos | Implementado. Las salidas `--saltos` muestran Maleta, Entrenamiento y Sitios como rutas distintas. |
-| ReAct y condición de parada | Los agentes especialistas ejecutan el ciclo modelo/herramienta; en el grafo, el modelo termina cuando no solicita otra herramienta. **Pendiente para cumplir literalmente la pauta:** integrar en el mismo agente principal el enrutamiento y la ejecución de trabajo, y dejar una traza que muestre llamada, resultado, decisión y parada. El coordinador actual enruta, pero no tiene herramientas propias. |
-| Delegación A2A | Implementada. Evidencia: [traza local correlacionada](evidencias/taller-implementacion/local/T02-traza-a2a-final.md), [preguntas multitema](evidencias/taller-implementacion/local/T07-varios-agentes.md) y [traza desplegada del coordinador y Cristian](evidencias/taller-implementacion/heroku/T15-HEROKU-coordinador-cristian.txt), junto con el [acceso A2A de Cristian](evidencias/taller-implementacion/heroku/T15-HEROKU-cristian-acceso.txt). |
-| Seguridad | El servicio rechaza solicitudes sin clave válida; ver [pruebas de acceso](evidencias/taller-implementacion/local/T15-LOCAL-a2a-accesos-agentes.txt). **Pendiente:** una prueba que confirme que una acción no autorizada no llega a ejecutar la herramienta. |
-| Resiliencia | Falla de Gemini controlada y respuesta HTTP 502: [evidencia](evidencias/taller-implementacion/local/falla-proveedor-gemini.md). También hay casos de agentes caídos en el [índice de evidencias](evidencias/taller-implementacion/README.md). |
-| Despliegue y registro | Heroku y el webhook están desplegados; la solicitud protegida y el registro de flujo/terminación están demostrados en [T05](evidencias/taller-implementacion/heroku/TareaFinal-HEROKU-servicio-protegido.md). La autorización del evaluador se coordina por vía privada. |
+### Base obligatoria
 
-### Probar el servicio desplegado
+| Criterio | Cómo se cumple | Evidencia |
+|---|---|---|
+| Agente principal: enrutamiento y ReAct (1,0) | El mismo coordinador elige entre dos trabajos propios distintos y la delegación. En `presupuesto` decide llamar herramientas, recibe el resultado, decide seguir o responder y termina por condición explícita con límite de 4 iteraciones | `tests/test_supervisor.py`; [MCP real con ciclo ReAct](evidencias/taller-implementacion/local/TareaFinal-LOCAL-mcp-real.md) |
+| Delegación A2A (0,5) | El coordinador envía el encargo por A2A (`a2a-sdk`) y usa la respuesta del especialista | [Traza A2A](evidencias/taller-implementacion/local/T02-traza-a2a-final.md); `tests/test_traza_a2a_final.py` |
+| Seguridad (0,5) | Sin clave o con clave incorrecta: HTTP 401 y la acción protegida **no se ejecuta** (contador en cero); con la clave correcta se ejecuta una vez. Cada agente exige su propia clave | `tests/test_acceso.py` (`test_rechazo_de_acceso_no_ejecuta_la_accion_protegida`) |
+| Resiliencia (0,5) | Timeout del proveedor controlado (HTTP 502, error en una línea, sin montos inventados); agente caído con aviso claro y reintento acotado | `tests/test_resiliencia_coordinador.py`; [falla de Gemini](evidencias/taller-implementacion/local/falla-proveedor-gemini.md); [diagnóstico con agente caído](evidencias/taller-implementacion/local/TareaFinal-LOCAL-diagnostico-observabilidad.md) |
+| Despliegue con registro (0,5) | Coordinador y agentes en Heroku; solicitud protegida y log con flujo, terminación e iteraciones | [Servicio protegido en Heroku](evidencias/taller-implementacion/heroku/TareaFinal-HEROKU-servicio-protegido.md) |
 
-Coordinador: [ficha A2A](https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/.well-known/agent-card.json).
-Para enviar una consulta directamente a `/chat`, el evaluador necesita `CLAVE_COORDINADOR`, que se
-entrega por vía privada. No reemplazar el marcador por una clave real en este archivo:
+### Ampliaciones (+3,0)
+
+| Ampliación | Qué hay | Cómo reproducirla | Evidencia |
+|---:|---|---|---|
+| Flujo A2A adicional con n8n (+1,0) | Un **especialista nuevo hecho en n8n** (itinerarios) que el coordinador descubre y al que delega por A2A como a cualquier agente (`URL_N8N_ESPECIALISTA`, `CLAVE_N8N_ESPECIALISTA`). No es una copia en n8n de la delegación obligatoria: agrega un trabajo que el sistema no tenía. Los flujos que llaman al coordinador desde n8n son complementarios | Importar `n8n/flujo_especialista_n8n_a2a.json`, configurar las dos variables y pedir "itinerario económico de 2 días en Valparaíso" | [Traza real en Heroku](evidencias/taller-implementacion/heroku/T07-HEROKU-n8n-a2a.txt); [ejecuciones en n8n](evidencias/taller-implementacion/n8n/README.md); `tests/test_a2a_n8n.py` |
+| Uso de MCP (+0,5) | `transporte_interurbano` se invoca por MCP (`mcp` 2.3.0) desde el ciclo ReAct y su monto llega a la respuesta | `python main.py coordinador "Cuánto nos sale viajar de Santiago a Pucón 3 días, 2 personas, presupuesto medio, contando el bus ida y vuelta" --saltos` | [Ejecución real](evidencias/taller-implementacion/local/TareaFinal-LOCAL-mcp-real.md); `tests/test_mcp_coordinador.py` |
+| Memoria persistente (+0,5) | Checkpointer SQLite (`MEMORIA_COORDINADOR=sqlite`): el hilo sobrevive a un reinicio del proceso | Preguntar por la maleta para Pucón, **detener y volver a levantar el coordinador**, y preguntar "¿Y si son 5 días?" en la misma conversación y en una nueva | [Prueba real con reinicio](evidencias/taller-implementacion/local/TareaFinal-LOCAL-memoria-reinicio.md); `tests/test_memoria_persistente.py` |
+| Evaluación avanzada (+0,5) | 12 casos versionados (`evaluaciones/casos_avanzados_v1.json`) con flujo, parada y cifras esperadas; detecta salidas simuladas alteradas; sin red | `python scripts/evaluar_casos_avanzados.py --casos evaluaciones/casos_avanzados_v1.json` (y con `--alterar AV01 AV09`) | [Evaluación](evidencias/taller-implementacion/local/TareaFinal-LOCAL-t10-evaluacion-avanzada.md); `tests/test_evaluacion_avanzada.py` |
+| Observabilidad avanzada (+0,5) | Una línea `[traza]` por solicitud (ruta, llamadas A2A con intentos, duración y resultado, terminación) y `GET /metricas` protegido. Sin textos, IDs, claves ni stack traces | Apagar un agente, preguntarle algo y leer trazas y `/metricas` | [Diagnóstico de un problema concreto](evidencias/taller-implementacion/local/TareaFinal-LOCAL-diagnostico-observabilidad.md); [trazas y métricas](evidencias/taller-implementacion/local/TareaFinal-LOCAL-t11-observabilidad.md); `tests/test_observabilidad_coordinador.py` |
+
+En Heroku el disco es efímero: la base SQLite dura mientras el dyno no se reinicie. La persistencia
+entre reinicios se demuestra en local, donde el archivo se conserva.
+
+### Acceso al servicio desplegado
+
+Coordinador: [ficha A2A](https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/.well-known/agent-card.json)
+y estado en `/salud`. `/chat` y `/metricas` exigen `X-API-Key` con `CLAVE_COORDINADOR`. **Las claves de
+prueba se entregan junto con la entrega o por correo directo a los profesores; nunca en el repositorio,
+la documentación ni las evidencias.** No reemplazar el marcador por una clave real en este archivo:
 
 ```powershell
 curl.exe -i -X POST "https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/chat" `
   -H "Content-Type: application/json" `
   -H "X-API-Key: <CLAVE_COORDINADOR>" `
-  -d "{\"texto\":\"Que sitios turisticos puedo visitar en Valparaiso?\",\"conversacion_id\":\"evaluacion-01\"}"
+  -d "{\"texto\":\"Cuanto cuesta ir a Pucon 3 dias con 2 personas, estilo medio?\",\"conversacion_id\":\"evaluacion-01\"}"
 ```
 
-La respuesta incluye el agente elegido. Para repetir la prueba por Telegram, el evaluador debe
-compartir su ID por vía privada para agregarlo a `TELEGRAM_USUARIOS_PERMITIDOS`.
+Por Telegram (**@grupo3_asistente_bot**), el evaluador comparte su ID por vía privada para agregarlo a
+`TELEGRAM_USUARIOS_PERMITIDOS`.
 
-### Pruebas de la base
+### Configuración
 
-La suite automatizada se ejecuta con `python -m pytest`. El 2026-11-29 se obtuvieron **94 pruebas
-aprobadas** y dos avisos deprecados de FastAPI en un entorno temporal con las versiones de
-`requirements-lock.txt`. Esas pruebas usan dobles para los modelos/agentes: comprueban el código,
-pero no reemplazan una prueba real contra Gemini o Heroku. Registro: [validación automatizada](evidencias/taller-implementacion/local/validacion-final-base.md).
+Copiar `.env.example` a `.env` y completar. Además de las claves de cada agente (`CLAVE_PATO`,
+`CLAVE_DANI`, `CLAVE_CRISTIAN`, `CLAVE_COORDINADOR`), `URLS_AGENTES` y `CLAVES_AGENTES`, la entrega final usa:
 
-### Ampliaciones seleccionadas
+| Variable | Para qué | Valor por defecto |
+|---|---|---|
+| `URL_N8N_ESPECIALISTA`, `CLAVE_N8N_ESPECIALISTA` | Especialista n8n de itinerarios (opcional) | vacío: no se usa |
+| `MCP_COMANDO`, `MCP_ARGS`, `MCP_TIMEOUT_SEG` | Servidor MCP de transporte | vacío: servidor local del repo; 10 s |
+| `MEMORIA_COORDINADOR`, `RUTA_MEMORIA_COORDINADOR` | Memoria del coordinador | `sqlite`, `data/coordinador.sqlite` (fuera del repo) |
+| `INTENTOS_A2A`, `ESPERA_REINTENTO_A2A_SEG` | Reintento cuando un agente no conecta (un timeout no se reintenta) | 2 intentos, 0,5 s |
 
-Se seleccionaron ampliaciones por **+3,0 puntos**. La selección no equivale a implementación ni a
-puntaje acreditado; cada una debe tener una prueba reproducible antes de marcarse como terminada.
+### Pruebas automatizadas
 
-| Ampliación | Puntaje | Estado | Prueba exigida |
-|---|---:|---|---|
-| Flujo A2A adicional con n8n | +1,0 | Seleccionada; pendiente de implementar | Encargo, ejecución del flujo en n8n y resultado utilizado por el agente en un caso adicional. |
-| Memoria persistente | +0,5 | Seleccionada; pendiente de implementar | Guardar estado, reiniciar el proceso y demostrar que el mismo hilo se retoma. `MemorySaver` actual es volátil. |
-| Uso de MCP | +0,5 | Seleccionada; pendiente de implementar | Llamada MCP, resultado recibido y efecto observable en la respuesta/decisión. |
-| Evaluación avanzada | +0,5 | Seleccionada; pendiente de preparar como ampliación separada | Casos versionados con resultados esperados y ejecución registrada; no contar dos veces las pruebas de la base. |
-| Observabilidad avanzada | +0,5 | Seleccionada; pendiente de implementar | Trazas/métricas para diagnosticar un problema concreto o comparación antes/después con las mismas entradas. |
+`python -m pytest` corre sin Gemini ni red (modelos, agentes y MCP con dobles o transporte en memoria).
+Resultado al 2026-11-30: **133 passed**. Las pruebas con dobles comprueban el código; las evidencias
+reales con Gemini, agentes y Heroku están enlazadas arriba.
 
-> **Estado de la entrega (2026-11-29):** funciona en local (entrega obligatoria) y en Heroku (+1):
-> los tres agentes y el coordinador están desplegados y el bot del grupo usa webhook. Los cambios
-> recientes también están desplegados. Este README se probó desde un clon nuevo. El checklist de
-> evaluación está en `SPEC.md` y las evidencias en `evidencias/taller-implementacion/` (LOCAL y
-> HEROKU por separado).
+Las tareas, sus responsables y la evidencia de cada una están en `plan.json` (t01 a t13).
 
 ## Opción elegida y qué resuelve
 
