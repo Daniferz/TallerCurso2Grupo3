@@ -55,6 +55,21 @@ if _aviso:
 class AgenteNoDisponible(A2AClientError):
     """El agente no contestó: está apagado, dormido o no se pudo conectar con él."""
 
+    # Categoría para la observabilidad (t11): nunca incluye el mensaje ni datos sensibles.
+    categoria = "no_disponible"
+
+
+class AgenteSinConexion(AgenteNoDisponible):
+    """No se pudo abrir la conexión: falla rápida y transitoria, se puede reintentar."""
+
+    categoria = "sin_conexion"
+
+
+class AgenteSinRespuesta(AgenteNoDisponible):
+    """El agente no respondió dentro del plazo: no se reintenta para no duplicar la espera."""
+
+    categoria = "timeout"
+
 
 def _http_para(destino: str) -> httpx.AsyncClient:
     """Cliente HTTP con la clave del agente de `destino`, creado una sola vez."""
@@ -90,7 +105,7 @@ def _traducir(error: Exception) -> A2AClientError:
     """
     causa = error.__cause__
     if isinstance(causa, httpx.TimeoutException):
-        return AgenteNoDisponible(f"El agente no respondió en {TIEMPO_ESPERA:.0f} segundos.")
+        return AgenteSinRespuesta(f"El agente no respondió en {TIEMPO_ESPERA:.0f} segundos.")
     if isinstance(causa, httpx.HTTPStatusError):
         codigo = causa.response.status_code
         if codigo in (401, 503):
@@ -99,7 +114,7 @@ def _traducir(error: Exception) -> A2AClientError:
             )
         return A2AClientError(f"El agente respondió HTTP {codigo}.")
     if isinstance(causa, httpx.RequestError):
-        return AgenteNoDisponible("No se pudo conectar con el agente.")
+        return AgenteSinConexion("No se pudo conectar con el agente.")
     return A2AClientError(str(error))
 
 
@@ -164,7 +179,7 @@ async def _esperar_tarea(cliente: Client, tarea: Task, contexto: ClientCallConte
     limite = time.monotonic() + TIEMPO_ESPERA
     while _estado_de(tarea) in (TaskState.TASK_STATE_SUBMITTED, TaskState.TASK_STATE_WORKING):
         if time.monotonic() > limite:
-            raise AgenteNoDisponible(
+            raise AgenteSinRespuesta(
                 f"La tarea {tarea.id} no terminó en {TIEMPO_ESPERA:.0f} segundos."
             )
         await asyncio.sleep(0.5)
