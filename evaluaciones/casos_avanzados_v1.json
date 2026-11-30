@@ -1,0 +1,175 @@
+{
+  "version": "v1",
+  "fecha": "2026-11-30",
+  "autor": "Patricio Vergara",
+  "descripcion": "Evaluación avanzada del coordinador (tarea final, t10): casos del viaje por Chile que recorren el flujo de presupuesto (ReAct con herramientas internas y MCP), el de preparativos y la delegación A2A. Cada caso declara la entrada, lo que simulan los dobles (modelo, agentes A2A y MCP) y el resultado esperado.",
+  "separacion": "Estos casos son independientes de las pruebas base de tests/ (no se cuentan dos veces). Se ejecutan con dobles: el modelo, los agentes A2A, el MCP y el aviso de Telegram son simulados; las herramientas estimar_presupuesto y checklist_documentos son las reales del coordinador. No usan Gemini ni red.",
+  "como_ejecutar": "python scripts/evaluar_casos_avanzados.py --casos evaluaciones/casos_avanzados_v1.json",
+  "verificaciones": {
+    "flujo": "camino elegido: presupuesto, preparativos o delegar",
+    "agente": "agentes elegidos separados por coma, o ninguno",
+    "parada": "condición de terminación registrada en el estado",
+    "herramientas": "herramientas usadas, en orden",
+    "protocolos": "protocolo de cada herramienta (interna o mcp), en orden",
+    "iteraciones": "vueltas del ciclo ReAct",
+    "contiene / no_contiene": "textos que la respuesta final debe (o no debe) incluir",
+    "conserva_cifras_de": "herramientas o a2a: cada cifra de esas salidas debe aparecer sin cambios en la respuesta final"
+  },
+  "casos": [
+    {
+      "id": "AV01",
+      "nombre": "Presupuesto de un destino con la herramienta real",
+      "pregunta": "¿Cuánto cuesta ir a Pucón 3 días con 2 personas, estilo medio?",
+      "simulacion": {
+        "decision": {"flujo": "presupuesto", "datos_viaje": {"destino": "Pucón", "dias": 3, "personas": 2, "estilo": "medio"}, "motivo": "Pregunta por el costo del viaje."},
+        "modelo_react": [
+          {"herramientas": [{"name": "estimar_presupuesto", "args": {"destino": "Pucón", "dias": 3, "personas": 2, "estilo": "medio"}}]},
+          {"texto": "Este es el presupuesto referencial que pediste:", "incluir_resultados": true}
+        ]
+      },
+      "esperado": {"flujo": "presupuesto", "agente": "ninguno", "parada": "respuesta_modelo", "herramientas": ["estimar_presupuesto"], "protocolos": ["interna"], "iteraciones": 2, "contiene": ["$396.000"], "conserva_cifras_de": "herramientas"}
+    },
+    {
+      "id": "AV02",
+      "nombre": "Comparar dos destinos: dos llamadas a la herramienta",
+      "pregunta": "¿Qué me sale más barato para 4 días con 2 personas mochileando: Pucón o Iquique?",
+      "simulacion": {
+        "decision": {"flujo": "presupuesto", "datos_viaje": {"destino": "Pucón", "dias": 4, "personas": 2, "estilo": "mochilero"}, "motivo": "Compara el costo de dos destinos."},
+        "modelo_react": [
+          {"herramientas": [
+            {"name": "estimar_presupuesto", "args": {"destino": "Pucón", "dias": 4, "personas": 2, "estilo": "mochilero"}},
+            {"name": "estimar_presupuesto", "args": {"destino": "Iquique", "dias": 4, "personas": 2, "estilo": "mochilero"}}
+          ]},
+          {"texto": "Comparación de los dos destinos:", "incluir_resultados": true}
+        ]
+      },
+      "esperado": {"flujo": "presupuesto", "agente": "ninguno", "parada": "respuesta_modelo", "herramientas": ["estimar_presupuesto", "estimar_presupuesto"], "protocolos": ["interna", "interna"], "iteraciones": 2, "contiene": ["Pucón", "Iquique"], "conserva_cifras_de": "herramientas"}
+    },
+    {
+      "id": "AV03",
+      "nombre": "Presupuesto más traslado por MCP",
+      "pregunta": "Viajo de Santiago a Pucón 3 días con 2 personas, estilo medio. ¿Cuánto necesito con los pasajes?",
+      "simulacion": {
+        "decision": {"flujo": "presupuesto", "datos_viaje": {"destino": "Pucón", "dias": 3, "personas": 2, "estilo": "medio"}, "motivo": "Pide presupuesto con traslado."},
+        "modelo_react": [
+          {"herramientas": [{"name": "estimar_presupuesto", "args": {"destino": "Pucón", "dias": 3, "personas": 2, "estilo": "medio"}}]},
+          {"herramientas": [{"name": "transporte_interurbano", "args": {"origen": "Santiago", "destino": "Pucón", "personas": 2, "ida_y_vuelta": true}}]},
+          {"texto": "Presupuesto y traslado, por separado:", "incluir_resultados": true}
+        ],
+        "mcp": {"transporte_interurbano": {"resultado": "Bus Santiago - Pucón (ida y vuelta): $32.000 por persona × 2 persona(s) = $64.000. Valor referencial."}}
+      },
+      "esperado": {"flujo": "presupuesto", "agente": "ninguno", "parada": "respuesta_modelo", "herramientas": ["estimar_presupuesto", "transporte_interurbano"], "protocolos": ["interna", "mcp"], "iteraciones": 3, "contiene": ["$396.000", "$64.000"], "conserva_cifras_de": "herramientas"}
+    },
+    {
+      "id": "AV04",
+      "nombre": "El MCP de transporte falla: no se inventa el costo del tramo",
+      "pregunta": "Viajo de Santiago a Pucón 3 días con 2 personas. ¿Cuánto con pasajes?",
+      "simulacion": {
+        "decision": {"flujo": "presupuesto", "datos_viaje": {"destino": "Pucón", "dias": 3, "personas": 2, "estilo": "medio"}, "motivo": "Pide presupuesto con traslado."},
+        "modelo_react": [
+          {"herramientas": [{"name": "estimar_presupuesto", "args": {"destino": "Pucón", "dias": 3, "personas": 2, "estilo": "medio"}}, {"name": "transporte_interurbano", "args": {"origen": "Santiago", "destino": "Pucón", "personas": 2, "ida_y_vuelta": true}}]},
+          {"texto": "No pude calcular el traslado. Este es el presupuesto sin pasajes:", "incluir_resultados": true}
+        ],
+        "mcp": {"transporte_interurbano": {"error": "no_disponible"}}
+      },
+      "esperado": {"flujo": "presupuesto", "agente": "ninguno", "parada": "respuesta_modelo", "herramientas": ["estimar_presupuesto", "transporte_interurbano"], "protocolos": ["interna", "mcp"], "iteraciones": 2, "contiene": ["No pude consultar el transporte por MCP", "$396.000"], "no_contiene": ["$64.000"], "conserva_cifras_de": "herramientas"}
+    },
+    {
+      "id": "AV05",
+      "nombre": "Límite del ciclo ReAct: parada explícita sin respuesta inventada",
+      "pregunta": "Dame el presupuesto de Pucón para 3 días y 2 personas.",
+      "simulacion": {
+        "decision": {"flujo": "presupuesto", "datos_viaje": {"destino": "Pucón", "dias": 3, "personas": 2, "estilo": "medio"}, "motivo": "Pide presupuesto."},
+        "modelo_react": [
+          {"herramientas": [{"name": "estimar_presupuesto", "args": {"destino": "Pucón", "dias": 3, "personas": 2, "estilo": "medio"}}], "repetir": true}
+        ]
+      },
+      "esperado": {"flujo": "presupuesto", "agente": "ninguno", "parada": "limite_iteraciones", "iteraciones": 4, "contiene": ["No pude cerrar el presupuesto en 4 intentos"]}
+    },
+    {
+      "id": "AV06",
+      "nombre": "Datos faltantes: pide los datos sin llamar herramientas",
+      "pregunta": "¿Cuánto cuesta viajar a Pucón?",
+      "simulacion": {
+        "decision": {"flujo": "presupuesto", "datos_viaje": {"destino": "Pucón"}, "motivo": "Pide presupuesto sin días ni personas."},
+        "modelo_react": [
+          {"texto": "Para calcularlo necesito saber cuántos días y cuántas personas viajan."}
+        ]
+      },
+      "esperado": {"flujo": "presupuesto", "agente": "ninguno", "parada": "respuesta_modelo", "herramientas": [], "iteraciones": 1, "contiene": ["días", "personas"], "no_contiene": ["$"]}
+    },
+    {
+      "id": "AV07",
+      "nombre": "Destino sin tarifas: se informa y no se inventa un monto",
+      "pregunta": "¿Cuánto cuesta ir a Tokio 3 días con 1 persona?",
+      "simulacion": {
+        "decision": {"flujo": "presupuesto", "datos_viaje": {"destino": "Tokio", "dias": 3, "personas": 1, "estilo": "medio"}, "motivo": "Pide presupuesto."},
+        "modelo_react": [
+          {"herramientas": [{"name": "estimar_presupuesto", "args": {"destino": "Tokio", "dias": 3, "personas": 1, "estilo": "medio"}}]},
+          {"texto": "No puedo darte un monto para ese destino.", "incluir_resultados": true}
+        ]
+      },
+      "esperado": {"flujo": "presupuesto", "agente": "ninguno", "parada": "respuesta_modelo", "herramientas": ["estimar_presupuesto"], "contiene": ["No tengo tarifas referenciales para Tokio", "Pucón"], "no_contiene": ["Total estimado"]}
+    },
+    {
+      "id": "AV08",
+      "nombre": "Preparativos de un viaje internacional con menores",
+      "pregunta": "Viajo a Lima con mi hijo de 8 años, ¿qué documentos necesito?",
+      "simulacion": {
+        "decision": {"flujo": "preparativos", "datos_viaje": {"destino": "Lima", "tipo_viaje": "internacional", "con_menores": true}, "motivo": "Pregunta por documentos de viaje."}
+      },
+      "esperado": {"flujo": "preparativos", "agente": "ninguno", "parada": "respuesta_directa", "herramientas": ["checklist_documentos"], "protocolos": ["interna"], "contiene": ["pasaporte vigente", "autorización notarial de salida del menor"]}
+    },
+    {
+      "id": "AV09",
+      "nombre": "Delegación A2A a dos agentes sin alterar cifras",
+      "pregunta": "Voy a Pucón 3 días en invierno: ¿qué llevo en la maleta y qué rutina de piernas hago allá?",
+      "simulacion": {
+        "decision": {"flujo": "delegar", "consultas": [
+          {"agente": "Agente de Maleta de Dani", "pregunta": "¿Qué llevo en la maleta para Pucón 3 días en invierno?"},
+          {"agente": "Agente de Entrenamiento de Pato", "pregunta": "¿Qué rutina de piernas hago?"}
+        ], "motivo": "La pregunta toca equipaje y entrenamiento."},
+        "a2a": {
+          "Agente de Maleta de Dani": {"respuesta": "Ropa: 4 × ropa interior, 4 × calcetines, 3 × primera capa térmica."},
+          "Agente de Entrenamiento de Pato": {"respuesta": "Sentadilla: 3 × 8-12. Peso muerto rumano: 2 × 8-12. Descanso: 2 minutos."}
+        }
+      },
+      "esperado": {"flujo": "delegar", "agente": "Agente de Maleta de Dani, Agente de Entrenamiento de Pato", "parada": "respuesta_a2a", "contiene": ["[Agente de Maleta de Dani]", "[Agente de Entrenamiento de Pato]"], "conserva_cifras_de": "a2a"}
+    },
+    {
+      "id": "AV10",
+      "nombre": "Agente elegido no disponible: aviso claro",
+      "pregunta": "¿Qué sitios turísticos puedo visitar en Valparaíso?",
+      "simulacion": {
+        "decision": {"flujo": "delegar", "consultas": [{"agente": "Agente de cristian", "pregunta": "¿Qué sitios turísticos puedo visitar en Valparaíso?"}], "motivo": "Pregunta por sitios turísticos."},
+        "a2a": {"Agente de cristian": {"error": "no_disponible"}}
+      },
+      "esperado": {"flujo": "delegar", "parada": "agente_no_disponible", "contiene": ["La parte de Agente de cristian no está disponible en este momento"]}
+    },
+    {
+      "id": "AV11",
+      "nombre": "Varios agentes y uno cae: se entrega la parte disponible",
+      "pregunta": "¿Qué llevo para Iquique 5 días en verano y qué visito en Valparaíso?",
+      "simulacion": {
+        "decision": {"flujo": "delegar", "consultas": [
+          {"agente": "Agente de Maleta de Dani", "pregunta": "¿Qué llevo para Iquique 5 días en verano?"},
+          {"agente": "Agente de cristian", "pregunta": "¿Qué visito en Valparaíso?"}
+        ], "motivo": "La pregunta toca equipaje y sitios."},
+        "a2a": {
+          "Agente de Maleta de Dani": {"respuesta": "Ropa: 6 × ropa interior, 5 × poleras ligeras, traje de baño."},
+          "Agente de cristian": {"error": "no_disponible"}
+        }
+      },
+      "esperado": {"flujo": "delegar", "agente": "Agente de Maleta de Dani, Agente de cristian", "parada": "respuesta_parcial", "contiene": ["[Agente de Maleta de Dani]", "La parte de Agente de cristian no está disponible"], "conserva_cifras_de": "a2a"}
+    },
+    {
+      "id": "AV12",
+      "nombre": "Pregunta fuera del catálogo: no se inventa una respuesta",
+      "pregunta": "¿Quién ganó el Mundial de 1962?",
+      "simulacion": {
+        "decision": {"flujo": "delegar", "consultas": [], "motivo": "Ningún agente cubre preguntas de fútbol."}
+      },
+      "esperado": {"flujo": "delegar", "agente": "ninguno", "parada": "sin_agente", "contiene": ["No tengo un agente para eso"]}
+    }
+  ]
+}

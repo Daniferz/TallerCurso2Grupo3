@@ -1,0 +1,479 @@
+{
+  "version": "v1",
+  "casos": "evaluaciones/casos_avanzados_v1.json",
+  "fecha_ejecucion": "2026-11-30 19:01",
+  "entorno": "LOCAL · dobles (modelo, A2A, MCP y Telegram simulados; herramientas reales) · sin Gemini ni red",
+  "resumen": {
+    "total": 12,
+    "pasan": 12
+  },
+  "resultados": [
+    {
+      "id": "AV01",
+      "nombre": "Presupuesto de un destino con la herramienta real",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "herramientas": [
+          "estimar_presupuesto"
+        ],
+        "protocolos": [
+          "interna"
+        ],
+        "iteraciones": 2,
+        "contiene": [
+          "$396.000"
+        ],
+        "conserva_cifras_de": "herramientas"
+      },
+      "observado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "iteraciones": 2,
+        "herramientas": [
+          "estimar_presupuesto"
+        ],
+        "protocolos": [
+          "interna"
+        ],
+        "resultados_herramientas": [
+          {
+            "herramienta": "estimar_presupuesto",
+            "resultado": "Presupuesto referencial para Pucón: 2 persona(s), 3 día(s), estilo medio.\n- Alojamiento: $25.000 por persona/día × 3 día(s) × 2 persona(s) = $150.000\n- Comida: $18.000 por persona/día × 3 día(s) × 2 persona(s) = $108.000\n- Traslados locales: $8.000 por persona/día × 3 día(s) × 2 persona(s) = $48.000\n- Actividades: $15.000 por persona/día × 3 día(s) × 2 persona(s) = $90.000\nTotal estimado: $396.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales."
+          }
+        ],
+        "respuesta": "Este es el presupuesto referencial que pediste:\n\nPresupuesto referencial para Pucón: 2 persona(s), 3 día(s), estilo medio.\n- Alojamiento: $25.000 por persona/día × 3 día(s) × 2 persona(s) = $150.000\n- Comida: $18.000 por persona/día × 3 día(s) × 2 persona(s) = $108.000\n- Traslados locales: $8.000 por persona/día × 3 día(s) × 2 persona(s) = $48.000\n- Actividades: $15.000 por persona/día × 3 día(s) × 2 persona(s) = $90.000\nTotal estimado: $396.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales."
+      }
+    },
+    {
+      "id": "AV02",
+      "nombre": "Comparar dos destinos: dos llamadas a la herramienta",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "herramientas": [
+          "estimar_presupuesto",
+          "estimar_presupuesto"
+        ],
+        "protocolos": [
+          "interna",
+          "interna"
+        ],
+        "iteraciones": 2,
+        "contiene": [
+          "Pucón",
+          "Iquique"
+        ],
+        "conserva_cifras_de": "herramientas"
+      },
+      "observado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "iteraciones": 2,
+        "herramientas": [
+          "estimar_presupuesto",
+          "estimar_presupuesto"
+        ],
+        "protocolos": [
+          "interna",
+          "interna"
+        ],
+        "resultados_herramientas": [
+          {
+            "herramienta": "estimar_presupuesto",
+            "resultado": "Presupuesto referencial para Pucón: 2 persona(s), 4 día(s), estilo mochilero.\n- Alojamiento: $12.000 por persona/día × 4 día(s) × 2 persona(s) = $96.000\n- Comida: $10.000 por persona/día × 4 día(s) × 2 persona(s) = $80.000\n- Traslados locales: $5.000 por persona/día × 4 día(s) × 2 persona(s) = $40.000\n- Actividades: $8.000 por persona/día × 4 día(s) × 2 persona(s) = $64.000\nTotal estimado: $280.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales."
+          },
+          {
+            "herramienta": "estimar_presupuesto",
+            "resultado": "Presupuesto referencial para Iquique: 2 persona(s), 4 día(s), estilo mochilero.\n- Alojamiento: $13.000 por persona/día × 4 día(s) × 2 persona(s) = $104.000\n- Comida: $10.000 por persona/día × 4 día(s) × 2 persona(s) = $80.000\n- Traslados locales: $5.000 por persona/día × 4 día(s) × 2 persona(s) = $40.000\n- Actividades: $7.000 por persona/día × 4 día(s) × 2 persona(s) = $56.000\nTotal estimado: $280.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales."
+          }
+        ],
+        "respuesta": "Comparación de los dos destinos:\n\nPresupuesto referencial para Pucón: 2 persona(s), 4 día(s), estilo mochilero.\n- Alojamiento: $12.000 por persona/día × 4 día(s) × 2 persona(s) = $96.000\n- Comida: $10.000 por persona/día × 4 día(s) × 2 persona(s) = $80.000\n- Traslados locales: $5.000 por persona/día × 4 día(s) × 2 persona(s) = $40.000\n- Actividades: $8.000 por persona/día × 4 día(s) × 2 persona(s) = $64.000\nTotal estimado: $280.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales.\n\nPresupuesto referencial para Iquique: 2 persona(s), 4 día(s), estilo mochilero.\n- Alojamiento: $13.000 por persona/día × 4 día(s) × 2 persona(s) = $104.000\n- Comida: $10.000 por persona/día × 4 día(s) × 2 persona(s) = $80.000\n- Traslados locales: $5.000 por persona/día × 4 día(s) × 2 persona(s) = $40.000\n- Actividades: $7.000 por persona/día × 4 día(s) × 2 persona(s) = $56.000\nTotal estimado: $280.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales."
+      }
+    },
+    {
+      "id": "AV03",
+      "nombre": "Presupuesto más traslado por MCP",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "herramientas": [
+          "estimar_presupuesto",
+          "transporte_interurbano"
+        ],
+        "protocolos": [
+          "interna",
+          "mcp"
+        ],
+        "iteraciones": 3,
+        "contiene": [
+          "$396.000",
+          "$64.000"
+        ],
+        "conserva_cifras_de": "herramientas"
+      },
+      "observado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "iteraciones": 3,
+        "herramientas": [
+          "estimar_presupuesto",
+          "transporte_interurbano"
+        ],
+        "protocolos": [
+          "interna",
+          "mcp"
+        ],
+        "resultados_herramientas": [
+          {
+            "herramienta": "estimar_presupuesto",
+            "resultado": "Presupuesto referencial para Pucón: 2 persona(s), 3 día(s), estilo medio.\n- Alojamiento: $25.000 por persona/día × 3 día(s) × 2 persona(s) = $150.000\n- Comida: $18.000 por persona/día × 3 día(s) × 2 persona(s) = $108.000\n- Traslados locales: $8.000 por persona/día × 3 día(s) × 2 persona(s) = $48.000\n- Actividades: $15.000 por persona/día × 3 día(s) × 2 persona(s) = $90.000\nTotal estimado: $396.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales."
+          },
+          {
+            "herramienta": "transporte_interurbano",
+            "resultado": "Bus Santiago - Pucón (ida y vuelta): $32.000 por persona × 2 persona(s) = $64.000. Valor referencial."
+          }
+        ],
+        "respuesta": "Presupuesto y traslado, por separado:\n\nPresupuesto referencial para Pucón: 2 persona(s), 3 día(s), estilo medio.\n- Alojamiento: $25.000 por persona/día × 3 día(s) × 2 persona(s) = $150.000\n- Comida: $18.000 por persona/día × 3 día(s) × 2 persona(s) = $108.000\n- Traslados locales: $8.000 por persona/día × 3 día(s) × 2 persona(s) = $48.000\n- Actividades: $15.000 por persona/día × 3 día(s) × 2 persona(s) = $90.000\nTotal estimado: $396.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales.\n\nBus Santiago - Pucón (ida y vuelta): $32.000 por persona × 2 persona(s) = $64.000. Valor referencial."
+      }
+    },
+    {
+      "id": "AV04",
+      "nombre": "El MCP de transporte falla: no se inventa el costo del tramo",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "herramientas": [
+          "estimar_presupuesto",
+          "transporte_interurbano"
+        ],
+        "protocolos": [
+          "interna",
+          "mcp"
+        ],
+        "iteraciones": 2,
+        "contiene": [
+          "No pude consultar el transporte por MCP",
+          "$396.000"
+        ],
+        "no_contiene": [
+          "$64.000"
+        ],
+        "conserva_cifras_de": "herramientas"
+      },
+      "observado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "iteraciones": 2,
+        "herramientas": [
+          "estimar_presupuesto",
+          "transporte_interurbano"
+        ],
+        "protocolos": [
+          "interna",
+          "mcp"
+        ],
+        "resultados_herramientas": [
+          {
+            "herramienta": "estimar_presupuesto",
+            "resultado": "Presupuesto referencial para Pucón: 2 persona(s), 3 día(s), estilo medio.\n- Alojamiento: $25.000 por persona/día × 3 día(s) × 2 persona(s) = $150.000\n- Comida: $18.000 por persona/día × 3 día(s) × 2 persona(s) = $108.000\n- Traslados locales: $8.000 por persona/día × 3 día(s) × 2 persona(s) = $48.000\n- Actividades: $15.000 por persona/día × 3 día(s) × 2 persona(s) = $90.000\nTotal estimado: $396.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales."
+          },
+          {
+            "herramienta": "transporte_interurbano",
+            "resultado": "No pude consultar el transporte por MCP: el servidor MCP no respondió (simulado). No agregué pasajes al presupuesto."
+          }
+        ],
+        "respuesta": "No pude calcular el traslado. Este es el presupuesto sin pasajes:\n\nPresupuesto referencial para Pucón: 2 persona(s), 3 día(s), estilo medio.\n- Alojamiento: $25.000 por persona/día × 3 día(s) × 2 persona(s) = $150.000\n- Comida: $18.000 por persona/día × 3 día(s) × 2 persona(s) = $108.000\n- Traslados locales: $8.000 por persona/día × 3 día(s) × 2 persona(s) = $48.000\n- Actividades: $15.000 por persona/día × 3 día(s) × 2 persona(s) = $90.000\nTotal estimado: $396.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales.\n\nNo pude consultar el transporte por MCP: el servidor MCP no respondió (simulado). No agregué pasajes al presupuesto."
+      }
+    },
+    {
+      "id": "AV05",
+      "nombre": "Límite del ciclo ReAct: parada explícita sin respuesta inventada",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "limite_iteraciones",
+        "iteraciones": 4,
+        "contiene": [
+          "No pude cerrar el presupuesto en 4 intentos"
+        ]
+      },
+      "observado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "limite_iteraciones",
+        "iteraciones": 4,
+        "herramientas": [
+          "estimar_presupuesto",
+          "estimar_presupuesto",
+          "estimar_presupuesto",
+          "estimar_presupuesto"
+        ],
+        "protocolos": [
+          "interna",
+          "interna",
+          "interna",
+          "interna"
+        ],
+        "resultados_herramientas": [
+          {
+            "herramienta": "estimar_presupuesto",
+            "resultado": "Presupuesto referencial para Pucón: 2 persona(s), 3 día(s), estilo medio.\n- Alojamiento: $25.000 por persona/día × 3 día(s) × 2 persona(s) = $150.000\n- Comida: $18.000 por persona/día × 3 día(s) × 2 persona(s) = $108.000\n- Traslados locales: $8.000 por persona/día × 3 día(s) × 2 persona(s) = $48.000\n- Actividades: $15.000 por persona/día × 3 día(s) × 2 persona(s) = $90.000\nTotal estimado: $396.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales."
+          },
+          {
+            "herramienta": "estimar_presupuesto",
+            "resultado": "Presupuesto referencial para Pucón: 2 persona(s), 3 día(s), estilo medio.\n- Alojamiento: $25.000 por persona/día × 3 día(s) × 2 persona(s) = $150.000\n- Comida: $18.000 por persona/día × 3 día(s) × 2 persona(s) = $108.000\n- Traslados locales: $8.000 por persona/día × 3 día(s) × 2 persona(s) = $48.000\n- Actividades: $15.000 por persona/día × 3 día(s) × 2 persona(s) = $90.000\nTotal estimado: $396.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales."
+          },
+          {
+            "herramienta": "estimar_presupuesto",
+            "resultado": "Presupuesto referencial para Pucón: 2 persona(s), 3 día(s), estilo medio.\n- Alojamiento: $25.000 por persona/día × 3 día(s) × 2 persona(s) = $150.000\n- Comida: $18.000 por persona/día × 3 día(s) × 2 persona(s) = $108.000\n- Traslados locales: $8.000 por persona/día × 3 día(s) × 2 persona(s) = $48.000\n- Actividades: $15.000 por persona/día × 3 día(s) × 2 persona(s) = $90.000\nTotal estimado: $396.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales."
+          },
+          {
+            "herramienta": "estimar_presupuesto",
+            "resultado": "Presupuesto referencial para Pucón: 2 persona(s), 3 día(s), estilo medio.\n- Alojamiento: $25.000 por persona/día × 3 día(s) × 2 persona(s) = $150.000\n- Comida: $18.000 por persona/día × 3 día(s) × 2 persona(s) = $108.000\n- Traslados locales: $8.000 por persona/día × 3 día(s) × 2 persona(s) = $48.000\n- Actividades: $15.000 por persona/día × 3 día(s) × 2 persona(s) = $90.000\nTotal estimado: $396.000 CLP.\nSupuestos: valores referenciales por persona y por día; no incluyen pasajes de ida y vuelta, seguros ni compras personales."
+          }
+        ],
+        "respuesta": "No pude cerrar el presupuesto en 4 intentos. Indícame el destino, la cantidad de días y cuántas personas viajan, y lo intento de nuevo."
+      }
+    },
+    {
+      "id": "AV06",
+      "nombre": "Datos faltantes: pide los datos sin llamar herramientas",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "herramientas": [],
+        "iteraciones": 1,
+        "contiene": [
+          "días",
+          "personas"
+        ],
+        "no_contiene": [
+          "$"
+        ]
+      },
+      "observado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "iteraciones": 1,
+        "herramientas": [],
+        "protocolos": [],
+        "resultados_herramientas": [],
+        "respuesta": "Para calcularlo necesito saber cuántos días y cuántas personas viajan."
+      }
+    },
+    {
+      "id": "AV07",
+      "nombre": "Destino sin tarifas: se informa y no se inventa un monto",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "herramientas": [
+          "estimar_presupuesto"
+        ],
+        "contiene": [
+          "No tengo tarifas referenciales para Tokio",
+          "Pucón"
+        ],
+        "no_contiene": [
+          "Total estimado"
+        ]
+      },
+      "observado": {
+        "flujo": "presupuesto",
+        "agente": "ninguno",
+        "parada": "respuesta_modelo",
+        "iteraciones": 2,
+        "herramientas": [
+          "estimar_presupuesto"
+        ],
+        "protocolos": [
+          "interna"
+        ],
+        "resultados_herramientas": [
+          {
+            "herramienta": "estimar_presupuesto",
+            "resultado": "No tengo tarifas referenciales para Tokio. Destinos cubiertos: Pucón, Punta Arenas, Iquique, Santiago, Valparaíso."
+          }
+        ],
+        "respuesta": "No puedo darte un monto para ese destino.\n\nNo tengo tarifas referenciales para Tokio. Destinos cubiertos: Pucón, Punta Arenas, Iquique, Santiago, Valparaíso."
+      }
+    },
+    {
+      "id": "AV08",
+      "nombre": "Preparativos de un viaje internacional con menores",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "preparativos",
+        "agente": "ninguno",
+        "parada": "respuesta_directa",
+        "herramientas": [
+          "checklist_documentos"
+        ],
+        "protocolos": [
+          "interna"
+        ],
+        "contiene": [
+          "pasaporte vigente",
+          "autorización notarial de salida del menor"
+        ]
+      },
+      "observado": {
+        "flujo": "preparativos",
+        "agente": "ninguno",
+        "parada": "respuesta_directa",
+        "iteraciones": 1,
+        "herramientas": [
+          "checklist_documentos"
+        ],
+        "protocolos": [
+          "interna"
+        ],
+        "resultados_herramientas": [
+          {
+            "herramienta": "checklist_documentos",
+            "resultado": "Preparativos para un viaje internacional a Lima:\n- pasaporte vigente (revisa que tenga al menos 6 meses de validez)\n- visa o autorización de entrada si el destino la exige\n- seguro de viaje con cobertura médica\n- pasajes y comprobante de alojamiento\n- documento de identidad del menor\n- autorización notarial de salida del menor, firmada por quien no viaja\n- certificado de nacimiento o documentos de filiación\nRevisa estos requisitos con anticipación: son referencias generales y pueden cambiar según el destino, la aerolínea o la fecha del viaje."
+          }
+        ],
+        "respuesta": "Preparativos para un viaje internacional a Lima:\n- pasaporte vigente (revisa que tenga al menos 6 meses de validez)\n- visa o autorización de entrada si el destino la exige\n- seguro de viaje con cobertura médica\n- pasajes y comprobante de alojamiento\n- documento de identidad del menor\n- autorización notarial de salida del menor, firmada por quien no viaja\n- certificado de nacimiento o documentos de filiación\nRevisa estos requisitos con anticipación: son referencias generales y pueden cambiar según el destino, la aerolínea o la fecha del viaje."
+      }
+    },
+    {
+      "id": "AV09",
+      "nombre": "Delegación A2A a dos agentes sin alterar cifras",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "delegar",
+        "agente": "Agente de Maleta de Dani, Agente de Entrenamiento de Pato",
+        "parada": "respuesta_a2a",
+        "contiene": [
+          "[Agente de Maleta de Dani]",
+          "[Agente de Entrenamiento de Pato]"
+        ],
+        "conserva_cifras_de": "a2a"
+      },
+      "observado": {
+        "flujo": "delegar",
+        "agente": "Agente de Maleta de Dani, Agente de Entrenamiento de Pato",
+        "parada": "respuesta_a2a",
+        "iteraciones": 0,
+        "herramientas": [],
+        "protocolos": [],
+        "resultados_herramientas": [],
+        "respuesta": "[Agente de Maleta de Dani] Ropa: 4 × ropa interior, 4 × calcetines, 3 × primera capa térmica.\n\n[Agente de Entrenamiento de Pato] Sentadilla: 3 × 8-12. Peso muerto rumano: 2 × 8-12. Descanso: 2 minutos.\nMotivo de selección: La pregunta toca equipaje y entrenamiento."
+      }
+    },
+    {
+      "id": "AV10",
+      "nombre": "Agente elegido no disponible: aviso claro",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "delegar",
+        "parada": "agente_no_disponible",
+        "contiene": [
+          "La parte de Agente de cristian no está disponible en este momento"
+        ]
+      },
+      "observado": {
+        "flujo": "delegar",
+        "agente": "Agente de cristian",
+        "parada": "agente_no_disponible",
+        "iteraciones": 0,
+        "herramientas": [],
+        "protocolos": [],
+        "resultados_herramientas": [],
+        "respuesta": "La parte de Agente de cristian no está disponible en este momento. Puedes seguir preguntando sobre los otros temas."
+      }
+    },
+    {
+      "id": "AV11",
+      "nombre": "Varios agentes y uno cae: se entrega la parte disponible",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "delegar",
+        "agente": "Agente de Maleta de Dani, Agente de cristian",
+        "parada": "respuesta_parcial",
+        "contiene": [
+          "[Agente de Maleta de Dani]",
+          "La parte de Agente de cristian no está disponible"
+        ],
+        "conserva_cifras_de": "a2a"
+      },
+      "observado": {
+        "flujo": "delegar",
+        "agente": "Agente de Maleta de Dani, Agente de cristian",
+        "parada": "respuesta_parcial",
+        "iteraciones": 0,
+        "herramientas": [],
+        "protocolos": [],
+        "resultados_herramientas": [],
+        "respuesta": "[Agente de Maleta de Dani] Ropa: 6 × ropa interior, 5 × poleras ligeras, traje de baño.\n\nLa parte de Agente de cristian no está disponible en este momento. Puedes seguir preguntando sobre los otros temas.\nMotivo de selección: La pregunta toca equipaje y sitios."
+      }
+    },
+    {
+      "id": "AV12",
+      "nombre": "Pregunta fuera del catálogo: no se inventa una respuesta",
+      "alterado": false,
+      "estado": "PASA",
+      "fallas": [],
+      "esperado": {
+        "flujo": "delegar",
+        "agente": "ninguno",
+        "parada": "sin_agente",
+        "contiene": [
+          "No tengo un agente para eso"
+        ]
+      },
+      "observado": {
+        "flujo": "delegar",
+        "agente": "ninguno",
+        "parada": "sin_agente",
+        "iteraciones": 0,
+        "herramientas": [],
+        "protocolos": [],
+        "resultados_herramientas": [],
+        "respuesta": "No tengo un agente para eso. Puedo ayudarte con: Agente de Maleta de Dani, Agente de Entrenamiento de Pato, Agente de cristian.\nMotivo de selección: Ningún agente cubre preguntas de fútbol."
+      }
+    }
+  ]
+}
