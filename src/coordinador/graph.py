@@ -27,7 +27,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, START, MessagesState, StateGraph
 from pydantic import BaseModel, Field
 
-from src.comun.errores import en_una_linea
+from src.comun.errores import categoria_error, en_una_linea
 from src.canal.telegram import avisar_chat
 
 from .catalogo import AgenteDescubierto, descubrir
@@ -38,6 +38,7 @@ from .mcp_cliente import (
     herramienta_transporte,
     llamar_herramienta_mcp,
 )
+from .observabilidad import iniciar_traza, llamar_a2a, nodo_observado, terminar_traza, traza_actual
 from .prompts import (
     FRASES_PROTEGIDAS,
     LARGO_MAXIMO_MOTIVO,
@@ -567,7 +568,10 @@ async def _respuesta_de(
     éxito falso). Con varios, esa parte dice claramente que falló y las demás se entregan.
     """
     try:
-        respuesta = await preguntar(elegido.cliente, pregunta, context_id)
+        # La llamada queda en la traza: intentos, duración y resultado (t11).
+        respuesta = await llamar_a2a(
+            elegido.nombre, lambda: preguntar(elegido.cliente, pregunta, context_id)
+        )
     except AgenteNoDisponible as error:
         # Agente apagado o dormido: aviso claro a la persona y el detalle solo en la terminal.
         print(f"Aviso: {elegido.nombre} ({elegido.url}) no respondió: {en_una_linea(error)}", flush=True)
@@ -643,12 +647,12 @@ async def sin_agente(estado: EstadoSupervisor, config=None) -> dict:
 
 
 grafo = StateGraph(EstadoSupervisor)
-grafo.add_node("saludo", saludo)
-grafo.add_node("supervisor", supervisor)
-grafo.add_node("flujo_presupuesto", flujo_presupuesto)
-grafo.add_node("flujo_preparativos", flujo_preparativos)
-grafo.add_node("agente_remoto", agente_remoto)
-grafo.add_node("sin_agente", sin_agente)
+grafo.add_node("saludo", nodo_observado("saludo", saludo))
+grafo.add_node("supervisor", nodo_observado("supervisor", supervisor))
+grafo.add_node("flujo_presupuesto", nodo_observado("flujo_presupuesto", flujo_presupuesto))
+grafo.add_node("flujo_preparativos", nodo_observado("flujo_preparativos", flujo_preparativos))
+grafo.add_node("agente_remoto", nodo_observado("agente_remoto", agente_remoto))
+grafo.add_node("sin_agente", nodo_observado("sin_agente", sin_agente))
 grafo.add_conditional_edges(
     START,
     primer_nodo,
@@ -674,12 +678,27 @@ graph = grafo.compile(checkpointer=checkpointer)
 
 
 async def responder(texto: str, context_id: str) -> str:
-    """Procesa una pregunta y devuelve el texto final del coordinador."""
+    """Procesa una pregunta y devuelve el texto final del coordinador.
+
+    Deja una traza [traza] por solicitud (ruta, llamadas A2A, duración y terminación),
+    sin el texto de la pregunta ni el ID de la conversación (t11).
+    """
     await preparar_memoria(checkpointer)
-    resultado = await graph.ainvoke(
-        {"messages": [{"role": "user", "content": texto}]},
-        config={"configurable": {"thread_id": context_id}},
-    )
+    token = iniciar_traza(context_id)
+    try:
+        resultado = await graph.ainvoke(
+            {"messages": [{"role": "user", "content": texto}]},
+            config={"configurable": {"thread_id": context_id}},
+        )
+    except Exception as error:
+        terminar_traza(token, f"error:{categoria_error(error)}")
+        raise
+    # El estado del hilo se conserva entre turnos: un saludo no hereda la parada anterior.
+    traza = traza_actual()
+    if traza is not None and "saludo" in traza.ruta:
+        terminar_traza(token, "saludo", "saludo")
+    else:
+        terminar_traza(token, resultado.get("parada") or "desconocida", resultado.get("flujo") or "")
     return _texto(resultado["messages"][-1])
 
 

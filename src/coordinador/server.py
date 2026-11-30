@@ -17,6 +17,7 @@ from src.comun.servidor import crear_app
 from src.comun.tarjeta import crear_tarjeta
 
 from .catalogo import descubrir
+from . import observabilidad
 from .graph import graph, responder
 from src.canal.telegram import atender
 
@@ -96,6 +97,15 @@ def _leer_mensaje_chat(cuerpo: bytes) -> MensajeChat:
         raise HTTPException(
             status_code=422, detail=f'Falta el campo "texto" o no es texto. {FORMATO_CHAT}'
         ) from None
+
+
+@app.get("/metricas")
+async def ver_metricas():
+    """Métricas acumuladas de la observabilidad (t11). Exige X-API-Key = CLAVE_COORDINADOR.
+
+    Solo contiene conteos y tiempos por agente y resultado: sin textos, IDs ni claves.
+    """
+    return observabilidad.metricas()
 
 
 @app.post("/chat")
