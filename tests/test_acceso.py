@@ -50,6 +50,14 @@ def test_salud_y_ficha_son_publicas(cliente):
     assert cliente.get("/.well-known/agent-card.json").status_code == 200
 
 
+def test_respuestas_incluyen_cabeceras_de_seguridad(cliente):
+    respuesta = cliente.get("/salud")
+    assert respuesta.headers["x-content-type-options"] == "nosniff"
+    assert respuesta.headers["x-frame-options"] == "DENY"
+    assert respuesta.headers["content-security-policy"] == "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    assert "max-age=31536000" in respuesta.headers["strict-transport-security"]
+
+
 def test_rechaza_mensaje_sin_clave(cliente):
     respuesta = cliente.post("/", json=_mensaje())
     assert respuesta.status_code == 401

@@ -109,6 +109,28 @@ def test_chat_falla_del_coordinador_no_es_200(servidor, monkeypatch):
     assert "\n" not in detalle
 
 
+def test_chat_limita_solicitudes_y_devuelve_retry_after(servidor, monkeypatch):
+    cliente, llamadas, _ = servidor
+    from src.coordinador import limitacion
+
+    limitacion.reiniciar()
+    monkeypatch.setenv("RATE_LIMIT_SOLICITUDES", "2")
+    monkeypatch.setenv("RATE_LIMIT_VENTANA_SEG", "60")
+    respuestas = [
+        cliente.post(
+            "/chat",
+            json={"texto": "hola", "conversacion_id": "rate-test"},
+            headers={"X-API-Key": CLAVE},
+        )
+        for _ in range(3)
+    ]
+
+    assert [respuesta.status_code for respuesta in respuestas] == [200, 200, 429]
+    assert respuestas[2].headers["retry-after"]
+    assert len(llamadas) == 2
+    limitacion.reiniciar()
+
+
 def test_webhook_sin_secreto_es_401(servidor, monkeypatch):
     cliente, _, _ = servidor
     monkeypatch.setenv("TELEGRAM_SECRETO_WEBHOOK", "secreto-webhook-de-prueba")

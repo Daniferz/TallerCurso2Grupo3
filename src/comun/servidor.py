@@ -28,6 +28,17 @@ RUTAS_PUBLICAS = {RUTA_SALUD, RUTA_FICHA}
 RUTAS_WEBHOOK = {"/telegram"}
 
 
+def _con_cabeceras_seguridad(respuesta):
+    """Agrega cabeceras defensivas a respuestas públicas y protegidas."""
+    respuesta.headers.setdefault("X-Content-Type-Options", "nosniff")
+    respuesta.headers.setdefault("X-Frame-Options", "DENY")
+    respuesta.headers.setdefault(
+        "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    )
+    respuesta.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return respuesta
+
+
 class _SinStackTrace(logging.Filter):
     """Deja el aviso de a2a-sdk en una línea: el motivo ya lo imprimió el Executor."""
 
@@ -82,21 +93,21 @@ def crear_app(
         """Rechaza con 401 cualquier llamada no pública sin una X-API-Key válida."""
         ruta = request.url.path
         if request.method == "GET" and ruta in RUTAS_PUBLICAS:
-            return await siguiente(request)
+            return _con_cabeceras_seguridad(await siguiente(request))
         # El webhook no puede enviar X-API-Key: Telegram solo conoce su
         # secreto propio, que valida la ruta /telegram del coordinador.
         if request.method == "POST" and ruta in RUTAS_WEBHOOK:
-            return await siguiente(request)
+            return _con_cabeceras_seguridad(await siguiente(request))
 
         cliente = request.client.host if request.client else "desconocido"
         rechazo = motivo_rechazo(request.headers.get(ENCABEZADO), variable_clave)
         if rechazo:
             codigo, mensaje = rechazo
             registrar_acceso(tarjeta.name, f"{request.method} {ruta}", cliente, False, mensaje)
-            return JSONResponse(status_code=codigo, content={"detail": mensaje})
+            return _con_cabeceras_seguridad(JSONResponse(status_code=codigo, content={"detail": mensaje}))
 
         registrar_acceso(tarjeta.name, f"{request.method} {ruta}", cliente, True)
-        return await siguiente(request)
+        return _con_cabeceras_seguridad(await siguiente(request))
 
     @app.get(RUTA_SALUD)
     async def salud() -> dict[str, bool]:

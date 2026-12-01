@@ -129,16 +129,23 @@ def _registrar_llamada(agente: str, intentos: int, inicio: float, resultado: str
     _metricas["llamadas_a2a"][f"{agente} · {resultado}"] += 1
     _metricas["intentos_a2a"] += intentos
     _metricas["reintentos_a2a"] += intentos - 1
-    tiempos = _metricas["duracion_a2a_ms"].setdefault(agente, {"llamadas": 0, "total": 0, "maxima": 0})
+    tiempos = _metricas["duracion_a2a_ms"].setdefault(agente, {"llamadas": 0, "total": 0, "maxima": 0, "muestras": []})
     tiempos["llamadas"] += 1
     tiempos["total"] += duracion
     tiempos["maxima"] = max(tiempos["maxima"], duracion)
+    tiempos["muestras"].append(duracion)
 
 
 def metricas() -> dict:
     """Copia serializable de las métricas acumuladas desde que arrancó el proceso."""
     duraciones = {
-        agente: {**t, "promedio": int(t["total"] / t["llamadas"]) if t["llamadas"] else 0}
+        agente: {
+            "llamadas": t["llamadas"],
+            "total": t["total"],
+            "maxima": t["maxima"],
+            "promedio": int(t["total"] / t["llamadas"]) if t["llamadas"] else 0,
+            "p95": sorted(t["muestras"])[max(0, int(len(t["muestras"]) * 0.95 + 0.9999) - 1)] if t["muestras"] else 0,
+        }
         for agente, t in _metricas["duracion_a2a_ms"].items()
     }
     return {

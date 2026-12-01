@@ -19,6 +19,7 @@ from src.comun.tarjeta import crear_tarjeta
 from .catalogo import descubrir
 from . import observabilidad
 from .graph import graph, responder
+from .limitacion import permitir
 from src.canal.telegram import atender
 
 
@@ -126,6 +127,14 @@ async def chat(request: Request):
         raise HTTPException(status_code=422, detail="El texto está vacío: escribe una pregunta.")
 
     conversacion_id = (datos.conversacion_id or "").strip() or str(uuid.uuid4())
+    cliente = request.client.host if request.client else "desconocido"
+    permitida, espera = permitir(f"{cliente}:{conversacion_id}")
+    if not permitida:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Demasiadas solicitudes; intenta nuevamente más tarde."},
+            headers={"Retry-After": str(espera)},
+        )
     try:
         respuesta = await responder(texto, conversacion_id)
     except Exception as error:

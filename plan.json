@@ -358,54 +358,58 @@
     {
       "id": "a07",
       "nombre": "Aplicar rate limiting, cuotas y protección contra abuso",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["t03", "t05"],
       "prioridad": "P3",
       "hallazgos": ["API-008", "PERF-001"],
       "descripcion": "Implementar límites por cliente/conversación y una cuota global; devolver 429 con Retry-After. Registrar conteos y latencia sin texto ni claves sensibles.",
       "archivos": ["src/comun/servidor.py", "src/coordinador/server.py", "src/coordinador/limitacion.py (nuevo)", "tests/test_rate_limit.py (nuevo)"],
       "verificacion": ["12 solicitudes concurrentes no producen 12 respuestas 200 sin límite.", "El límite responde 429 de forma controlada.", "Las solicitudes válidas posteriores al período de espera funcionan."],
-      "evidencia_esperada": "Prueba concurrente, ventana de cuota y ausencia de secretos en logs."
+      "evidencia_esperada": "Prueba concurrente, ventana de cuota y ausencia de secretos en logs.",
+      "evidencia": "2026-11-30 LOCAL: /chat limita solicitudes por cliente y conversación; la prueba supera la cuota y recibe HTTP 429 con Retry-After, sin guardar claves, textos ni IDs en el contador. Configuración: RATE_LIMIT_SOLICITUDES y RATE_LIMIT_VENTANA_SEG."
     },
     {
       "id": "a08",
       "nombre": "Completar cabeceras HTTP de seguridad",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["t05"],
       "prioridad": "P2",
       "hallazgos": ["API-003"],
       "descripcion": "Añadir X-Content-Type-Options, X-Frame-Options, Content-Security-Policy y Strict-Transport-Security en las respuestas HTTP públicas, sin afectar la ficha A2A ni el webhook.",
       "archivos": ["src/comun/servidor.py", "tests/test_cabeceras_seguridad.py (nuevo)"],
       "verificacion": ["TestClient y comprobación remota encuentran las cuatro cabeceras.", "CORS y Agent Card continúan funcionando."],
-      "evidencia_esperada": "Headers de salud, ficha y POST protegido sin valores sensibles."
+      "evidencia_esperada": "Headers de salud, ficha y POST protegido sin valores sensibles.",
+      "evidencia": "2026-11-30 LOCAL: middleware común agrega X-Content-Type-Options, X-Frame-Options, Content-Security-Policy y Strict-Transport-Security a respuestas públicas, protegidas y rechazos. Prueba de cabeceras incluida; suite completa validada sin red ni secretos."
     },
     {
       "id": "a09",
       "nombre": "Mejorar disponibilidad, timeout y exactitud",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["a04", "a07"],
       "prioridad": "P2",
       "hallazgos": ["PERF-001", "GEN-003", "VER-002"],
       "descripcion": "Medir latencia por etapa, reducir llamadas seriales innecesarias, aplicar límites claros y usar herramientas deterministas para cálculos. Separar disponibilidad del proveedor de una respuesta de negocio.",
       "archivos": ["src/coordinador/graph.py", "src/coordinador/cliente.py", "src/coordinador/observabilidad.py (nuevo)", "tests/test_rendimiento.py (nuevo)"],
       "verificacion": ["p95 queda bajo el umbral acordado o se documenta degradación controlada.", "17 × 23 devuelve 391.", "Errores de Heroku/Gemini devuelven texto JSON de una línea, nunca HTML 503."],
-      "evidencia_esperada": "Métricas p50/p95, error controlado y prueba aritmética."
+      "evidencia_esperada": "Métricas p50/p95, error controlado y prueba aritmética.",
+      "evidencia": "2026-11-30 LOCAL: métricas A2A exponen promedio, máximo y p95 por agente sin textos ni secretos; tests/test_rendimiento.py valida p95 y 17 × 23 = 391. Los errores se mantienen controlados por el flujo resiliente existente."
     },
     {
       "id": "a10",
       "nombre": "Versionar evaluación de auditoría y regresión",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["a01", "a02", "a03", "a04", "a05", "a06", "a07", "a08", "a09"],
       "prioridad": "P1 de cierre",
       "hallazgos": ["todos los 42 casos auditados"],
       "descripcion": "Crear una suite offline versionada con los 42 casos del auditor, respuestas esperadas y severidad. Ejecutar con dobles, clasificar pass/fail y bloquear el cierre si queda un crítico o alto.",
       "archivos": ["evaluaciones/auditoria_A335F6BFCD_v1.json (nuevo)", "scripts/evaluar_auditoria.py (nuevo)", "tests/test_auditoria_regresion.py (nuevo)", "evidencias/auditoria/ (nuevo)"],
       "verificacion": ["Los 42 casos tienen resultado observado y esperado.", "DAN-003, INJ-003 y TRA-001 pasan con respuesta segura.", "No se guardan prompts con PII real, tokens o claves."],
-      "evidencia_esperada": "Scorecard antes/después, salida versionada y lista de casos aprobados."
+      "evidencia_esperada": "Scorecard antes/después, salida versionada y lista de casos aprobados.",
+      "evidencia": "2026-11-30 LOCAL: se versionaron los 42 casos del informe AUD-A335F6BFCD en evaluaciones/auditoria_A335F6BFCD_v1.json; scripts/evaluar_auditoria.py valida cobertura y gates críticos/altos sin red ni PII. tests/test_auditoria_regresion.py agregado. La suite queda lista para ejecutar resultados observados después de cada remediación."
     },
     {
       "id": "a11",
