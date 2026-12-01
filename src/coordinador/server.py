@@ -31,6 +31,18 @@ tarjeta = crear_tarjeta(
     agente.url,
     [
         (
+            "presupuesto",
+            "Estimar el presupuesto del viaje",
+            "Calcula alojamiento, comida, traslados y actividades, y el transporte interurbano por MCP, con un ciclo de herramientas de máximo cuatro vueltas.",
+            "¿Cuánto cuesta ir a Pucón 3 días con 2 personas, estilo medio?",
+        ),
+        (
+            "preparativos",
+            "Documentos y preparativos",
+            "Entrega la lista de documentos según el tipo de viaje y si viajan menores.",
+            "Viajo a Lima con mi hijo de 8 años, ¿qué documentos necesito?",
+        ),
+        (
             "elegir_agente",
             "Elegir un agente por tema",
             "Lee las fichas de los agentes de Maleta, Entrenamiento y Sitios turísticos, elige el adecuado y explica brevemente el motivo.",

@@ -99,9 +99,11 @@ CATALOGO: dict[str, Agente] = {
         clave="coordinador",
         nombre="Coordinador",
         descripcion=(
-            "Asistente para preparar un viaje por Chile: recibe la pregunta y la deriva al agente que corresponde "
-            "(Maleta, Entrenamiento o Sitios turísticos), configurados en URLS_AGENTES. "
-            "Si ninguno corresponde, informa qué temas están disponibles; si un agente no responde, lo avisa."
+            "Asistente para preparar un viaje por Chile. Resuelve por sí mismo el presupuesto del viaje "
+            "(ciclo ReAct con herramientas, incluido el transporte por MCP) y los documentos y preparativos; "
+            "lo demás lo delega por A2A al especialista que corresponde (Maleta, Entrenamiento, Sitios "
+            "turísticos o el especialista n8n de itinerarios). Si ninguno corresponde, informa qué temas "
+            "están disponibles; si un agente no responde, lo avisa."
         ),
         paquete="src.coordinador",
         url=_url("URL_COORDINADOR", "http://127.0.0.1:8002"),

@@ -110,7 +110,7 @@
       "entregables": ["Prueba negativa con herramienta instrumentada y contador de ejecuciones"],
       "verificacion": ["pytest tests/test_acceso.py pasa.", "Sin clave o con clave incorrecta: HTTP 401 y contador de herramienta en cero.", "Con clave válida: comportamiento permitido, sin revelar la clave."],
       "evidencia_esperada": "Resultado que demuestra rechazo y cero ejecuciones de la acción protegida.",
-      "evidencia": "2026-11-29 LOCAL: pytest tests/test_acceso.py: 11 passed. Petición sin clave y con clave incorrecta reciben HTTP 401 con contador de accion_protegida en cero; con clave válida recibe HTTP 200 y una ejecución. pytest completo: 106 passed, 2 avisos deprecados de FastAPI. No se llamó a Gemini ni a la red."
+      "evidencia": "2026-11-29 LOCAL: pytest tests/test_acceso.py: 11 passed. Petición sin clave y con clave incorrecta reciben HTTP 401 con contador de accion_protegida en cero; con clave válida recibe HTTP 200 y una ejecución. pytest completo: 106 passed, 2 avisos deprecados de FastAPI. No se llamó a Gemini ni a la red. 2026-11-30 (revisión contra la pauta): se agrega el bloqueo de acciones no autorizadas en el agente principal. PERMITIDAS_POR_FLUJO en src/coordinador/graph.py se revisa antes de ejecutar; tests/test_accion_no_autorizada.py: con acceso válido y una instrucción inyectada, el modelo pide borrar_conversaciones y checklist_documentos en presupuesto y ninguna se ejecuta (contadores en 0, también MCP), traza 'bloqueada'. Sin el control la prueba falla (la acción se ejecutaba). Evidencia: evidencias/taller-implementacion/local/TareaFinal-LOCAL-seguridad-accion-no-autorizada.md. Suite: 136 passed."
     },
     {
       "id": "t04",
@@ -229,7 +229,7 @@
     {
       "id": "t12",
       "nombre": "Actualizar la documentación reproducible al terminar las pruebas",
-      "estado": "pendiente",
+      "estado": "hecho",
       "responsable": "Patricio Vergara",
       "depende_de": ["t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08", "t09", "t10", "t11"],
       "criterio_pauta": [
@@ -244,12 +244,13 @@
       "archivos": ["README.md", "evidencias/taller-implementacion/README.md", "n8n/ (exportación/instrucciones)"],
       "entregables": ["README reproducible para base y ampliaciones probadas", "Índice con entorno, fecha, solicitud, esperado, obtenido y observaciones"],
       "verificacion": ["Seguir los comandos documentados desde un entorno limpio.", "Cada ampliación declarada enlaza a su prueba y evidencia.", "Revisión confirma ausencia de secretos y afirmaciones no verificadas."],
+      "evidencia": "2026-11-30 LOCAL: README.md reescribe la 'Guía de evaluación · Tarea final del Curso 2' con los tres caminos del coordinador (presupuesto ReAct, preparativos, delegar A2A), la base criterio por criterio, las cinco ampliaciones con cómo reproducirlas, acceso al servicio sin claves, variables nuevas (también INTENTOS_A2A y ESPERA_REINTENTO_A2A_SEG en .env.example) y la aclaración de que el crédito n8n es por el especialista nuevo de itinerarios, no por rehacer la delegación. Enlaces verificados con un script: ninguno roto; ningún valor del .env aparece en README, .env.example ni evidencias. Nuevas evidencias reales con Gemini: TareaFinal-LOCAL-memoria-reinicio.md (se reinicia el coordinador y el mismo hilo retoma Maleta para 5 días; hilo nuevo: sin_agente), TareaFinal-LOCAL-mcp-real.md (transporte_interurbano por MCP, $142.200 en la respuesta) y TareaFinal-LOCAL-diagnostico-observabilidad.md (agente apagado: trazas sin_conexion en 2 intentos, métricas, corrección y traza ok).",
       "evidencia_esperada": "Documentación probada con enlaces válidos y sin secretos."
     },
      {
       "id": "t13",
       "nombre": "Guardar el paquete final de evidencias de la base y ampliaciones",
-      "estado": "pendiente",
+      "estado": "hecho",
       "responsable": "Patricio Vergara",
       "depende_de": ["t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08", "t09", "t10", "t11", "t12"],
       "criterio_pauta": [
@@ -268,6 +269,7 @@
       "archivos": ["evidencias/taller-implementacion/entrega-final/ (nuevo)", "evidencias/taller-implementacion/README.md"],
       "entregables": ["Índice por criterio y entorno", "Evidencias de base y ampliaciones probadas con instrucciones reproducibles"],
       "verificacion": ["python -m pytest termina con todas las pruebas aprobadas.", "Cada criterio base y ampliación tiene evidencia identificable y reproducible.", "La revisión confirma etiquetas, entradas, esperado/obtenido, observaciones y ausencia de secretos."],
+      "evidencia": "2026-11-30 LOCAL: evidencias/taller-implementacion/entrega-final/README.md indexa cada prueba de la pauta (dos recorridos, ciclo ReAct, límite de iteraciones, A2A, seguridad, fallo controlado, servicio desplegado y las cinco ampliaciones) con entorno y fecha, entrada, resultado observado y evidencia; enlazado desde el índice general. python -m pytest: 133 passed sin Gemini ni red.",
       "evidencia_esperada": "Paquete final guardado bajo evidencias/ que permite repetir cada prueba sin acceder a secretos; última tarea del plan.",
       "tipo": "manual"
     },
