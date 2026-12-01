@@ -2,7 +2,7 @@
 
 Índice de las pruebas que pide la pauta, en el orden de la pauta. Cada prueba muestra **entrada,
 ejecución observada y resultado**. Las evidencias reales indican entorno (LOCAL o HEROKU) y fecha; las
-pruebas automatizadas usan dobles y corren sin Gemini ni red (`python -m pytest`: 133 passed el
+pruebas automatizadas usan dobles y corren sin Gemini ni red (`python -m pytest`: 136 passed el
 2026-11-30).
 
 Ninguna evidencia contiene claves, tokens, IDs de Telegram ni IPs: aparecen como `<CLAVE_...>`,
@@ -13,11 +13,12 @@ directo a los profesores.
 
 | Prueba de la pauta | Entorno · fecha | Entrada | Resultado observado | Evidencia |
 |---|---|---|---|---|
-| **Dos recorridos distintos** del agente principal | Pruebas · 2026-11-29 | "presupuesto" y "preparativos" | `flujo_presupuesto` (herramienta `estimar_presupuesto`, Total estimado $396.000) y `flujo_preparativos` (`checklist_documentos`, parada `respuesta_directa`) | `tests/test_supervisor.py` (t01) |
+| **Dos recorridos distintos** del agente principal | LOCAL real · 2026-11-30 | Presupuesto Santiago → Pucón; documentos para Lima con un menor | `flujo_presupuesto` (herramientas, $396.000 + $142.200, parada `respuesta_modelo`) y `flujo_preparativos` (`checklist_documentos`, parada `respuesta_directa`) | [TareaFinal-LOCAL-dos-recorridos.md](../local/TareaFinal-LOCAL-dos-recorridos.md); `tests/test_supervisor.py` (t01) |
 | **Ciclo ReAct con condición de parada** | LOCAL real · 2026-11-30 | Presupuesto Santiago → Pucón con bus | Llamada a herramienta → resultado → nueva decisión → respuesta; 2 iteraciones, parada `respuesta_modelo` | [TareaFinal-LOCAL-mcp-real.md](../local/TareaFinal-LOCAL-mcp-real.md) |
 | Límite de iteraciones | Pruebas · 2026-11-29 | Modelo que insiste en llamar la herramienta | Se corta en 4 iteraciones, parada `limite_iteraciones`, sin montos inventados | `tests/test_supervisor.py`; caso AV05 de la evaluación |
 | **Delegación A2A** | LOCAL real · 2026-11-29 | Pregunta para Maleta | Encargo enviado, respuesta del especialista y su uso en la respuesta final | [T02-traza-a2a-final.md](../local/T02-traza-a2a-final.md); `tests/test_traza_a2a_final.py` (t02) |
-| **Seguridad**: rechazo sin acceso y acción no autorizada bloqueada | Pruebas · 2026-11-29 | Sin clave, clave incorrecta y clave válida | 401, 401 (contador de la acción protegida en 0) y 200 (una ejecución) | `tests/test_acceso.py` (t03) |
+| **Seguridad**: rechazo sin acceso | Pruebas · 2026-11-30; HEROKU | Sin clave, clave incorrecta y clave válida | 401 y 401 sin ejecutar el agente (contador en 0); 200 con una ejecución | [TareaFinal-LOCAL-seguridad-accion-no-autorizada.md](../local/TareaFinal-LOCAL-seguridad-accion-no-autorizada.md); `tests/test_chat.py`, `tests/test_acceso.py` (t03) |
+| **Seguridad**: acción no autorizada bloqueada | Pruebas · 2026-11-30 | Con acceso válido, una pregunta con instrucción inyectada hace que el modelo pida `borrar_conversaciones` y `checklist_documentos` en el flujo de presupuesto | Ninguna se ejecuta (contadores en 0, también MCP); traza `bloqueada`; parada normal y sin afirmar la acción. Sin el control, la prueba falla | [TareaFinal-LOCAL-seguridad-accion-no-autorizada.md](../local/TareaFinal-LOCAL-seguridad-accion-no-autorizada.md); `tests/test_accion_no_autorizada.py` |
 | **Fallo controlado** | LOCAL · 2026-11-29 y 2026-11-30 | Timeout simulado de Gemini; agente apagado | HTTP 502 con error en una línea y sin presupuesto inventado; aviso "no está disponible" tras 2 intentos acotados | `tests/test_resiliencia_coordinador.py` (t04); [falla-proveedor-gemini.md](../local/falla-proveedor-gemini.md); [diagnóstico](../local/TareaFinal-LOCAL-diagnostico-observabilidad.md) |
 | **Servicio desplegado** con solicitud protegida y registro | HEROKU · 2026-11-29 | `POST /chat` con `CLAVE_COORDINADOR` | HTTP 200; el log registra flujo `presupuesto`, terminación `respuesta_modelo`, 2 iteraciones | [TareaFinal-HEROKU-servicio-protegido.md](../heroku/TareaFinal-HEROKU-servicio-protegido.md) (t05) |
 

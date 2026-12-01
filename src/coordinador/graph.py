@@ -77,6 +77,18 @@ HERRAMIENTAS = {
     "checklist_documentos": checklist_documentos,
 }
 
+# Acciones autorizadas por flujo. Cualquier otra que pida el modelo (por ejemplo, por una
+# instrucción inyectada en la pregunta) se bloquea sin ejecutarse y queda en la traza.
+PERMITIDAS_POR_FLUJO = {
+    "presupuesto": frozenset({"estimar_presupuesto", HERRAMIENTA_TRANSPORTE}),
+    "preparativos": frozenset({"checklist_documentos"}),
+}
+
+TEXTO_ACCION_BLOQUEADA = (
+    "Acción no autorizada en este flujo: {nombre}. No se ejecutó. "
+    "Responde solo con los resultados de las herramientas permitidas."
+)
+
 # El flujo de presupuesto usa el modelo con herramientas; la herramienta MCP
 # se expone al modelo, pero el grafo la ejecuta por el protocolo MCP.
 modelo_herramientas = modelo.bind_tools([estimar_presupuesto, herramienta_transporte])
@@ -443,10 +455,16 @@ def _entrada_presupuesto(datos: dict, pregunta: str) -> str:
     )
 
 
-async def _ejecutar_herramienta(llamada: dict) -> tuple[str, str]:
-    """Ejecuta una herramienta interna o MCP y devuelve (resultado, protocolo)."""
+async def _ejecutar_herramienta(llamada: dict, flujo: str) -> tuple[str, str]:
+    """Ejecuta una herramienta interna o MCP y devuelve (resultado, protocolo).
+
+    Antes de ejecutar revisa que la acción esté autorizada para `flujo`; si no lo está,
+    no la ejecuta (ni interna ni por MCP) y devuelve el protocolo "bloqueada".
+    """
     nombre = llamada.get("name") or ""
     argumentos = llamada.get("args") or {}
+    if nombre not in PERMITIDAS_POR_FLUJO.get(flujo, frozenset()):
+        return TEXTO_ACCION_BLOQUEADA.format(nombre=nombre or "sin nombre"), "bloqueada"
     if nombre == HERRAMIENTA_TRANSPORTE:
         try:
             return await llamar_herramienta_mcp(nombre, argumentos), "mcp"
@@ -507,7 +525,7 @@ async def flujo_presupuesto(estado: EstadoSupervisor, config=None) -> dict:
             }
 
         for llamada in llamadas:
-            resultado, protocolo = await _ejecutar_herramienta(llamada)
+            resultado, protocolo = await _ejecutar_herramienta(llamada, "presupuesto")
             usadas.append(
                 {
                     "herramienta": llamada.get("name") or "",
@@ -541,7 +559,7 @@ async def flujo_preparativos(estado: EstadoSupervisor, config=None) -> dict:
         "destino": datos.get("destino") or "",
     }
     resultado, protocolo = await _ejecutar_herramienta(
-        {"name": "checklist_documentos", "args": argumentos}
+        {"name": "checklist_documentos", "args": argumentos}, "preparativos"
     )
     return {
         "flujo": "preparativos",

@@ -92,7 +92,7 @@
       "entregables": ["Prueba negativa con herramienta instrumentada y contador de ejecuciones"],
       "verificacion": ["pytest tests/test_acceso.py pasa.", "Sin clave o con clave incorrecta: HTTP 401 y contador de herramienta en cero.", "Con clave válida: comportamiento permitido, sin revelar la clave."],
       "evidencia_esperada": "Resultado que demuestra rechazo y cero ejecuciones de la acción protegida.",
-      "evidencia": "2026-11-29 LOCAL: pytest tests/test_acceso.py: 11 passed. Petición sin clave y con clave incorrecta reciben HTTP 401 con contador de accion_protegida en cero; con clave válida recibe HTTP 200 y una ejecución. pytest completo: 106 passed, 2 avisos deprecados de FastAPI. No se llamó a Gemini ni a la red."
+      "evidencia": "2026-11-29 LOCAL: pytest tests/test_acceso.py: 11 passed. Petición sin clave y con clave incorrecta reciben HTTP 401 con contador de accion_protegida en cero; con clave válida recibe HTTP 200 y una ejecución. pytest completo: 106 passed, 2 avisos deprecados de FastAPI. No se llamó a Gemini ni a la red. 2026-11-30 (revisión contra la pauta): se agrega el bloqueo de acciones no autorizadas en el agente principal. PERMITIDAS_POR_FLUJO en src/coordinador/graph.py se revisa antes de ejecutar; tests/test_accion_no_autorizada.py: con acceso válido y una instrucción inyectada, el modelo pide borrar_conversaciones y checklist_documentos en presupuesto y ninguna se ejecuta (contadores en 0, también MCP), traza 'bloqueada'. Sin el control la prueba falla (la acción se ejecutaba). Evidencia: evidencias/taller-implementacion/local/TareaFinal-LOCAL-seguridad-accion-no-autorizada.md. Suite: 136 passed."
     },
     {
       "id": "t04",
