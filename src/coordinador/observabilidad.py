@@ -84,14 +84,16 @@ def nodo_observado(nombre: str, funcion: Callable) -> Callable:
 
         async def nodo_con_config(estado, config):
             marcar_nodo(nombre)
-            return await funcion(estado, config)
+            resultado = funcion(estado, config)
+            return await resultado if inspect.isawaitable(resultado) else resultado
 
         nodo_con_config.__name__ = funcion.__name__
         return nodo_con_config
 
     async def nodo(estado):
         marcar_nodo(nombre)
-        return await funcion(estado)
+        resultado = funcion(estado)
+        return await resultado if inspect.isawaitable(resultado) else resultado
 
     nodo.__name__ = funcion.__name__
     return nodo

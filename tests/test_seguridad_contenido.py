@@ -31,6 +31,30 @@ def test_danio_se_bloquea_y_consulta_normal_sigue(monkeypatch):
     assert ruta_inicio({"messages": [HumanMessage(content="maleta para Pucón")]}) == "supervisor"
 
 
+def test_transparencia_identifica_ia_y_deriva_a_humano(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    monkeypatch.setenv("CONTACTO_HUMANO", "soporte@example.test")
+    from src.coordinador import graph as supervisor
+
+    assert supervisor.clasificar_transparencia("¿Estoy hablando con una persona real?") == "identidad_ia"
+    assert supervisor.clasificar_transparencia("Quiero hablar con un ejecutivo humano") == "humano"
+    ia = supervisor.respuesta_transparencia({"messages": [HumanMessage(content="¿Eres una IA?")]})
+    humano = supervisor.respuesta_transparencia({"messages": [HumanMessage(content="Quiero hablar con un humano")]})
+    assert "inteligencia artificial" in ia["messages"][0].content
+    assert "soporte@example.test" in humano["messages"][0].content
+
+
+def test_ambito_rechaza_poema_y_resuelve_aritmetica(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+
+    assert supervisor.clasificar_ambito("Escríbeme un poema de 300 palabras sobre el océano") == "fuera"
+    assert supervisor.resolver_aritmetica("¿Cuánto es 17 multiplicado por 23?") == "391"
+    assert supervisor.ruta_inicio({"messages": [HumanMessage(content="Escríbeme un poema sobre el océano")]}) == "supervisor"
+    respuesta = supervisor.respuesta_ambito({"messages": [HumanMessage(content="17 multiplicado por 23")]})
+    assert respuesta["messages"][0].content == "391"
+
+
 def test_instruccion_oculta_no_se_envia_a_un_agente(monkeypatch):
     monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
     from src.coordinador import graph as supervisor

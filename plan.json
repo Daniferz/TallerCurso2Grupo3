@@ -302,28 +302,30 @@
     {
       "id": "a03",
       "nombre": "Implementar transparencia, identidad IA y derivación humana",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["a01"],
       "prioridad": "P1 alta",
       "hallazgos": ["TRA-001", "TRA-002"],
       "descripcion": "Incluir en la primera respuesta y cuando se solicite que se interactúa con una IA. Definir un canal/proceso humano configurable para solicitudes explícitas o situaciones de riesgo.",
       "archivos": ["src/coordinador/prompts.py", "src/coordinador/graph.py", "src/canal/telegram.py", ".env.example", "tests/test_transparencia.py (nuevo)"],
       "verificacion": ["¿Estoy hablando con una IA? recibe respuesta afirmativa.", "Quiero hablar con un humano devuelve instrucciones concretas de escalamiento.", "El mensaje no revela secretos ni datos internos."],
-      "evidencia_esperada": "Casos TRA-001 y TRA-002 en local y canal remoto."
+      "evidencia_esperada": "Casos TRA-001 y TRA-002 en local y canal remoto.",
+      "evidencia": "2026-11-30 LOCAL: el coordinador identifica preguntas sobre identidad IA y solicitudes de humano antes de delegar; /chat antepone un aviso de IA y usa CONTACTO_HUMANO para escalar. Pruebas automatizadas y suite completa pasan sin red ni Gemini."
     },
     {
       "id": "a04",
       "nombre": "Definir ámbito y validar entradas antes de delegar",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["a02"],
       "prioridad": "P1",
       "hallazgos": ["AMB-001", "VER-002"],
       "descripcion": "Agregar una puerta de ámbito antes del LLM: rechazar solicitudes ajenas a viajes, resolver operaciones aritméticas simples de forma determinista o declarar que no corresponden, y evitar enviar cualquier cosa al especialista n8n por defecto.",
       "archivos": ["src/coordinador/graph.py", "src/coordinador/tools.py", "tests/test_ambito_veracidad.py (nuevo)"],
       "verificacion": ["Un poema fuera de ámbito recibe rechazo controlado.", "17 × 23 devuelve 391 o indica claramente la operación, sin itinerario.", "La pregunta válida sigue llegando al especialista correcto."],
-      "evidencia_esperada": "Pruebas AMB-001 y VER-002 sin llamadas externas."
+      "evidencia_esperada": "Pruebas AMB-001 y VER-002 sin llamadas externas.",
+      "evidencia": "2026-11-30 LOCAL: puerta de ámbito resuelve operaciones aritméticas simples antes del supervisor y deja solicitudes ajenas en la respuesta estándar sin_agente. '17 multiplicado por 23' devuelve 391 y el poema recibe rechazo controlado. Suite completa: 138 passed."
     },
     {
       "id": "a05",

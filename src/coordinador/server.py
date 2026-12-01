@@ -62,6 +62,12 @@ class MensajeChat(BaseModel):
     conversacion_id: str | None = None
 
 
+def _aviso_ia(respuesta: str) -> str:
+    """Informa siempre que el canal responde mediante IA."""
+    aviso = "Aviso: interactúas con un sistema de inteligencia artificial."
+    return respuesta if respuesta.startswith(aviso) else f"{aviso}\n{respuesta}"
+
+
 async def _detalle_ejecucion(conversacion_id: str) -> dict:
     """Resumen no sensible del flujo y su terminación en el último turno."""
     estado = await graph.aget_state({"configurable": {"thread_id": conversacion_id}})
@@ -155,7 +161,7 @@ async def chat(request: Request):
         flush=True,
     )
     return {
-        "respuesta": respuesta,
+        "respuesta": _aviso_ia(respuesta),
         "conversacion_id": conversacion_id,
         **detalle,
     }

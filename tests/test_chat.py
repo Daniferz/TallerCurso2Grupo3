@@ -59,7 +59,7 @@ def test_chat_con_clave_responde_y_usa_la_conversacion(servidor):
     )
     assert respuesta.status_code == 200
     assert respuesta.json() == {
-        "respuesta": "[Agente de prueba] eco: rutina de pecho",
+        "respuesta": "Aviso: interactúas con un sistema de inteligencia artificial.\n[Agente de prueba] eco: rutina de pecho",
         "conversacion_id": "12345",
         "agente": "Agente de prueba",
         "flujo": "delegar",

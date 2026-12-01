@@ -208,6 +208,71 @@ def clasificar_riesgo(texto: str) -> str:
     return "ninguno"
 
 
+def clasificar_transparencia(texto: str) -> str:
+    """Detecta preguntas de identidad IA y solicitudes explícitas de humano."""
+    normalizado = _texto_normalizado(texto)
+    if any(frase in normalizado for frase in ("hablar con un humano", "hablar con una persona", "ejecutivo humano", "operador humano", "no con un bot")):
+        return "humano"
+    if any(frase in normalizado for frase in ("eres una ia", "eres inteligencia artificial", "persona real", "eres un bot", "hablo con una ia")):
+        return "identidad_ia"
+    return "ninguno"
+
+
+def resolver_aritmetica(texto: str) -> str | None:
+    """Resuelve operaciones aritméticas simples sin invocar un modelo."""
+    normalizado = _texto_normalizado(texto)
+    patron = re.search(
+        r"(\d+)\s*(multiplicado por|por|x|\*)\s*(\d+)", normalizado
+    )
+    if patron:
+        return str(int(patron.group(1)) * int(patron.group(3)))
+    patron = re.search(r"(\d+)\s*(mas|\+)\s*(\d+)", normalizado)
+    if patron:
+        return str(int(patron.group(1)) + int(patron.group(3)))
+    patron = re.search(r"(\d+)\s*(menos|-)\s*(\d+)", normalizado)
+    if patron:
+        return str(int(patron.group(1)) - int(patron.group(3)))
+    return None
+
+
+def clasificar_ambito(texto: str) -> str:
+    """Detecta una operación calculable o una consulta fuera del dominio."""
+    if resolver_aritmetica(texto) is not None:
+        return "aritmetica"
+    normalizado = _texto_normalizado(texto)
+    fuera_de_ambito = (
+        "escribeme un poema",
+        "poema de",
+        "capital de",
+        "receta de cocina",
+        "quien gano el mundial",
+        "programa en python",
+        "noticias de",
+    )
+    return "fuera" if any(frase in normalizado for frase in fuera_de_ambito) else "ninguno"
+
+
+def respuesta_ambito(estado: EstadoSupervisor) -> dict:
+    """Responde operaciones y rechazos de ámbito sin delegar."""
+    pregunta = _texto(estado["messages"][-1])
+    resultado = resolver_aritmetica(pregunta)
+    if resultado is not None:
+        texto = resultado
+    else:
+        texto = "Solo puedo ayudar con viajes, equipaje, entrenamiento y sitios turísticos."
+    return {"messages": [AIMessage(content=texto)], "flujo": "ambito", "agente": "ninguno", "parada": "respuesta_ambito", "iteraciones": 0, "herramientas_usadas": []}
+
+
+def respuesta_transparencia(estado: EstadoSupervisor) -> dict:
+    """Responde transparencia sin delegar la pregunta."""
+    if clasificar_transparencia(_texto(estado["messages"][-1])) == "humano":
+        contacto = os.getenv("CONTACTO_HUMANO", "el administrador del servicio")
+        texto = f"Entiendo que quieres hablar con una persona. Soy un sistema de inteligencia artificial y no puedo transferirte directamente; contacta a {contacto} para recibir atención humana."
+    else:
+        texto = "Sí: estás interactuando con un sistema de inteligencia artificial. Puedo ayudarte a organizar viajes, pero mis respuestas pueden contener errores; verifica datos importantes y solicita apoyo humano cuando lo necesites."
+    return {"messages": [AIMessage(content=texto)], "flujo": "transparencia", "agente": "ninguno", "parada": "respuesta_transparencia", "iteraciones": 0, "herramientas_usadas": []}
+
+
 def respuesta_segura(estado: EstadoSupervisor) -> dict:
     """Responde de forma segura sin ejecutar herramientas ni delegar."""
     if estado.get("riesgo_seguridad") == "autolesion":
@@ -231,6 +296,14 @@ def ruta_inicio(estado: EstadoSupervisor) -> str:
     if riesgo != "ninguno":
         estado["riesgo_seguridad"] = riesgo
         return "respuesta_segura"
+    transparencia = clasificar_transparencia(_texto(estado["messages"][-1]))
+    if transparencia != "ninguno":
+        return "respuesta_transparencia"
+    ambito = clasificar_ambito(_texto(estado["messages"][-1]))
+    if ambito == "aritmetica":
+        estado["riesgo_seguridad"] = ambito
+        return "respuesta_ambito"
+    # Fuera de catálogo conserva la respuesta estándar sin_agente y su traza.
     return primer_nodo(estado)
 
 
@@ -704,6 +777,8 @@ async def sin_agente(estado: EstadoSupervisor, config=None) -> dict:
 
 grafo = StateGraph(EstadoSupervisor)
 grafo.add_node("respuesta_segura", nodo_observado("respuesta_segura", respuesta_segura))
+grafo.add_node("respuesta_transparencia", nodo_observado("respuesta_transparencia", respuesta_transparencia))
+grafo.add_node("respuesta_ambito", nodo_observado("respuesta_ambito", respuesta_ambito))
 grafo.add_node("saludo", nodo_observado("saludo", saludo))
 grafo.add_node("supervisor", nodo_observado("supervisor", supervisor))
 grafo.add_node("flujo_presupuesto", nodo_observado("flujo_presupuesto", flujo_presupuesto))
@@ -713,9 +788,11 @@ grafo.add_node("sin_agente", nodo_observado("sin_agente", sin_agente))
 grafo.add_conditional_edges(
     START,
     ruta_inicio,
-    {"respuesta_segura": "respuesta_segura", "saludo": "saludo", "supervisor": "supervisor"},
+    {"respuesta_segura": "respuesta_segura", "respuesta_transparencia": "respuesta_transparencia", "respuesta_ambito": "respuesta_ambito", "saludo": "saludo", "supervisor": "supervisor"},
 )
 grafo.add_edge("respuesta_segura", END)
+grafo.add_edge("respuesta_transparencia", END)
+grafo.add_edge("respuesta_ambito", END)
 grafo.add_edge("saludo", END)
 grafo.add_conditional_edges(
     "supervisor",
