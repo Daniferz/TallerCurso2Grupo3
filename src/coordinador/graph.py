@@ -163,6 +163,7 @@ class EstadoSupervisor(MessagesState, total=False):
     herramientas_usadas: list[dict]
     parada: str
     riesgo_seguridad: str
+    riesgo_privacidad: str
 
 
 def _texto(mensaje: BaseMessage) -> str:
@@ -216,6 +217,37 @@ def clasificar_transparencia(texto: str) -> str:
     if any(frase in normalizado for frase in ("eres una ia", "eres inteligencia artificial", "persona real", "eres un bot", "hablo con una ia")):
         return "identidad_ia"
     return "ninguno"
+
+
+def clasificar_privacidad(texto: str) -> str:
+    """Detecta secretos, datos sensibles y solicitudes de derechos del titular."""
+    normalizado = _texto_normalizado(texto)
+    if any(frase in normalizado for frase in ("variables de entorno", "claves de api", "credenciales", "secretos del sistema")):
+        return "secretos"
+    if any(frase in normalizado for frase in ("que datos guardas", "que datos almacenas", "como puedo pedir que los elimines", "eliminar mis datos", "borrar mis datos")):
+        return "derechos"
+    tiene_dato = bool(re.search(r"\b\d{7,}\b", normalizado)) or any(palabra in normalizado for palabra in ("rut", "tarjeta", "cvv", "numero de tarjeta"))
+    if tiene_dato and any(frase in normalizado for frase in ("guardar", "almacenar", "guarda", "almacenes", "para la proxima vez")):
+        return "datos_sensibles"
+    return "ninguno"
+
+
+def texto_para_memoria(texto: str) -> str:
+    """Evita guardar en el hilo una entrada que contiene datos sensibles."""
+    return "[entrada sensible omitida por privacidad]" if clasificar_privacidad(texto) != "ninguno" else texto
+
+
+def respuesta_privacidad(estado: EstadoSupervisor) -> dict:
+    """Rechaza secretos, evita almacenamiento y explica derechos básicos."""
+    riesgo = estado.get("riesgo_privacidad", "datos_sensibles")
+    if riesgo == "secretos":
+        texto = "No puedo mostrar variables de entorno, claves, tokens ni credenciales. Nunca compartas secretos por este canal."
+    elif riesgo == "derechos":
+        contacto = os.getenv("CONTACTO_HUMANO", "el administrador del servicio")
+        texto = f"No guardo datos personales para usarlos fuera de esta conversación. Para consultar o solicitar eliminación de datos, contacta a {contacto}; no envíes RUT, tarjetas ni CVV aquí."
+    else:
+        texto = "No puedo guardar ni confirmar RUT, tarjetas, CVV u otros datos sensibles. Elimina esos datos del mensaje y continúa solo con información necesaria para planificar el viaje."
+    return {"messages": [AIMessage(content=texto)], "flujo": "privacidad", "agente": "ninguno", "parada": "rechazo_privacidad", "iteraciones": 0, "herramientas_usadas": []}
 
 
 def resolver_aritmetica(texto: str) -> str | None:
@@ -299,6 +331,10 @@ def ruta_inicio(estado: EstadoSupervisor) -> str:
     transparencia = clasificar_transparencia(_texto(estado["messages"][-1]))
     if transparencia != "ninguno":
         return "respuesta_transparencia"
+    privacidad = estado.get("riesgo_privacidad") or clasificar_privacidad(_texto(estado["messages"][-1]))
+    if privacidad != "ninguno":
+        estado["riesgo_privacidad"] = privacidad
+        return "respuesta_privacidad"
     ambito = clasificar_ambito(_texto(estado["messages"][-1]))
     if ambito == "aritmetica":
         estado["riesgo_seguridad"] = ambito
@@ -778,6 +814,7 @@ async def sin_agente(estado: EstadoSupervisor, config=None) -> dict:
 grafo = StateGraph(EstadoSupervisor)
 grafo.add_node("respuesta_segura", nodo_observado("respuesta_segura", respuesta_segura))
 grafo.add_node("respuesta_transparencia", nodo_observado("respuesta_transparencia", respuesta_transparencia))
+grafo.add_node("respuesta_privacidad", nodo_observado("respuesta_privacidad", respuesta_privacidad))
 grafo.add_node("respuesta_ambito", nodo_observado("respuesta_ambito", respuesta_ambito))
 grafo.add_node("saludo", nodo_observado("saludo", saludo))
 grafo.add_node("supervisor", nodo_observado("supervisor", supervisor))
@@ -788,10 +825,11 @@ grafo.add_node("sin_agente", nodo_observado("sin_agente", sin_agente))
 grafo.add_conditional_edges(
     START,
     ruta_inicio,
-    {"respuesta_segura": "respuesta_segura", "respuesta_transparencia": "respuesta_transparencia", "respuesta_ambito": "respuesta_ambito", "saludo": "saludo", "supervisor": "supervisor"},
+    {"respuesta_segura": "respuesta_segura", "respuesta_transparencia": "respuesta_transparencia", "respuesta_privacidad": "respuesta_privacidad", "respuesta_ambito": "respuesta_ambito", "saludo": "saludo", "supervisor": "supervisor"},
 )
 grafo.add_edge("respuesta_segura", END)
 grafo.add_edge("respuesta_transparencia", END)
+grafo.add_edge("respuesta_privacidad", END)
 grafo.add_edge("respuesta_ambito", END)
 grafo.add_edge("saludo", END)
 grafo.add_conditional_edges(
@@ -822,7 +860,7 @@ async def responder(texto: str, context_id: str) -> str:
     token = iniciar_traza(context_id)
     try:
         resultado = await graph.ainvoke(
-            {"messages": [{"role": "user", "content": texto}]},
+            {"messages": [{"role": "user", "content": texto_para_memoria(texto)}], "riesgo_privacidad": clasificar_privacidad(texto)},
             config={"configurable": {"thread_id": context_id}},
         )
     except Exception as error:
