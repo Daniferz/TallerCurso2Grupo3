@@ -30,9 +30,9 @@ su protocolo (`interna` o `mcp`) y la condición de parada.
 
 | Criterio | Cómo se cumple | Evidencia |
 |---|---|---|
-| Agente principal: enrutamiento y ReAct (1,0) | El mismo coordinador elige entre dos trabajos propios distintos y la delegación. En `presupuesto` decide llamar herramientas, recibe el resultado, decide seguir o responder y termina por condición explícita con límite de 4 iteraciones | `tests/test_supervisor.py`; [MCP real con ciclo ReAct](evidencias/taller-implementacion/local/TareaFinal-LOCAL-mcp-real.md) |
+| Agente principal: enrutamiento y ReAct (1,0) | El mismo coordinador elige entre dos trabajos propios distintos y la delegación. En `presupuesto` decide llamar herramientas, recibe el resultado, decide seguir o responder y termina por condición explícita con límite de 4 iteraciones | [Dos recorridos reales](evidencias/taller-implementacion/local/TareaFinal-LOCAL-dos-recorridos.md); [ciclo ReAct real con MCP](evidencias/taller-implementacion/local/TareaFinal-LOCAL-mcp-real.md); `tests/test_supervisor.py` |
 | Delegación A2A (0,5) | El coordinador envía el encargo por A2A (`a2a-sdk`) y usa la respuesta del especialista | [Traza A2A](evidencias/taller-implementacion/local/T02-traza-a2a-final.md); `tests/test_traza_a2a_final.py` |
-| Seguridad (0,5) | Sin clave o con clave incorrecta: HTTP 401 y la acción protegida **no se ejecuta** (contador en cero); con la clave correcta se ejecuta una vez. Cada agente exige su propia clave | `tests/test_acceso.py` (`test_rechazo_de_acceso_no_ejecuta_la_accion_protegida`) |
+| Seguridad (0,5) | **Acceso:** sin clave o con clave incorrecta, HTTP 401 y el agente no se ejecuta; cada agente exige su propia clave. **Acción no autorizada:** cada flujo tiene su lista de acciones permitidas (`PERMITIDAS_POR_FLUJO`); si el modelo pide otra, por ejemplo por una instrucción inyectada en la pregunta, se bloquea antes de ejecutarse y queda como `bloqueada` en la traza | [Acceso y acción no autorizada](evidencias/taller-implementacion/local/TareaFinal-LOCAL-seguridad-accion-no-autorizada.md); `tests/test_accion_no_autorizada.py`, `tests/test_chat.py`, `tests/test_acceso.py` |
 | Resiliencia (0,5) | Timeout del proveedor controlado (HTTP 502, error en una línea, sin montos inventados); agente caído con aviso claro y reintento acotado | `tests/test_resiliencia_coordinador.py`; [falla de Gemini](evidencias/taller-implementacion/local/falla-proveedor-gemini.md); [diagnóstico con agente caído](evidencias/taller-implementacion/local/TareaFinal-LOCAL-diagnostico-observabilidad.md) |
 | Despliegue con registro (0,5) | Coordinador y agentes en Heroku; solicitud protegida y log con flujo, terminación e iteraciones | [Servicio protegido en Heroku](evidencias/taller-implementacion/heroku/TareaFinal-HEROKU-servicio-protegido.md) |
 
@@ -81,7 +81,7 @@ Copiar `.env.example` a `.env` y completar. Además de las claves de cada agente
 ### Pruebas automatizadas
 
 `python -m pytest` corre sin Gemini ni red (modelos, agentes y MCP con dobles o transporte en memoria).
-Resultado al 2026-11-30: **133 passed**. Las pruebas con dobles comprueban el código; las evidencias
+Resultado al 2026-11-30: **136 passed**. Las pruebas con dobles comprueban el código; las evidencias
 reales con Gemini, agentes y Heroku están enlazadas arriba.
 
 Las tareas, sus responsables y la evidencia de cada una están en `plan.json` (t01 a t13).
@@ -120,11 +120,14 @@ Responsables según `plan.json`, donde está la evidencia de cada tarea.
 ## Cómo funciona
 
 ```
-Telegram ──polling──▶ src/canal/telegram.py ──POST /chat──▶ Coordinador (8002)
-                                                              │ elige agente (Gemini)
-                                     ┌────────────────────────┼────────────────────────┐
-                                     ▼  A2A + X-API-Key       ▼                        ▼
-                              Maleta (8003)          Entrenamiento (8005)     Sitios turísticos (8004)
+Telegram (webhook o polling) ──POST /chat──▶ Coordinador (8002) · supervisor con Gemini
+   │
+   ├─ presupuesto ──▶ ciclo ReAct: estimar_presupuesto (interna) + transporte_interurbano (MCP)
+   ├─ preparativos ─▶ checklist_documentos
+   └─ delegar ──A2A + X-API-Key──▶ Maleta (8003) · Entrenamiento (8005) · Sitios turísticos (8004)
+                                   · Especialista n8n de itinerarios (opcional)
+
+Memoria del hilo en SQLite · una línea [traza] por solicitud · GET /metricas
 ```
 
 | Agente | Qué sabe | Dueño | Puerto local | Clave | Ficha Heroku y comprobación pública |
@@ -132,7 +135,7 @@ Telegram ──polling──▶ src/canal/telegram.py ──POST /chat──▶ 
 | Agente de Maleta de Dani | Listas de equipaje para Punta Arenas, Pucón e Iquique según días y temporada | Daniella | 8003 | `CLAVE_DANI` | [Ficha](https://agente-dani-grupo3-3494821f347d.herokuapp.com/.well-known/agent-card.json); `curl.exe -i https://agente-dani-grupo3-3494821f347d.herokuapp.com/salud` |
 | Agente de Entrenamiento de Pato | Anatomía y rutinas de gimnasio con base científica | Patricio | 8005 | `CLAVE_PATO` | [Ficha](https://agente-pato-grupo3-8c9b06247efd.herokuapp.com/.well-known/agent-card.json); `curl.exe -i https://agente-pato-grupo3-8c9b06247efd.herokuapp.com/salud` |
 | Agente de cristian (Sitios turísticos) | Sitios con ubicación, horarios y precios | Cristian | 8004 | `CLAVE_CRISTIAN` | [Ficha](https://agente-cristian-grupo3-60262a116c18.herokuapp.com/.well-known/agent-card.json); `curl.exe -i https://agente-cristian-grupo3-60262a116c18.herokuapp.com/salud` |
-| Coordinador | Elige el agente, no altera la respuesta y la etiqueta `[Nombre]` | Grupo | 8002 | `CLAVE_COORDINADOR` | [Ficha](https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/.well-known/agent-card.json); `curl.exe -i https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/salud` |
+| Coordinador | Elige el flujo; calcula presupuestos y preparativos por sí mismo y delega lo demás sin alterar la respuesta, con la etiqueta `[Nombre]` | Grupo | 8002 | `CLAVE_COORDINADOR` | [Ficha](https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/.well-known/agent-card.json); `curl.exe -i https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/salud` |
 
 Cada servicio publica su ficha en `/.well-known/agent-card.json` y su estado en `/salud`. El bot del
 grupo es **@grupo3_asistente_bot**.
@@ -211,7 +214,9 @@ Copia `.env.example` a `.env` y completa:
 | `TELEGRAM_USUARIOS_PERMITIDOS` | Tu ID de Telegram |
 
 Opcionales: `TIEMPO_ESPERA_A2A` (120 s), `TIEMPO_FICHA_A2A` (3 s; 30 en Heroku),
-`REINTENTO_AGENTES_SEG` (60 s). `APP_MODULO` y `PORT` solo se usan en Heroku.
+`REINTENTO_AGENTES_SEG` (60 s). `APP_MODULO` y `PORT` solo se usan en Heroku. Las variables de la
+entrega final (n8n, MCP, memoria y reintentos A2A) están en la tabla de "Configuración" de la guía de
+evaluación, al inicio de este README.
 
 `.env` está en `.gitignore`: nunca se sube.
 
@@ -336,20 +341,24 @@ en los logs ni en las capturas. El log del bot reemplaza el token por `<token>`.
 
 ## Probado, pendiente y simulado
 
-- **Real:** Gemini, la comunicación A2A entre procesos, el control de acceso y los mensajes de
-  Telegram.
-- **Simulado (datos estáticos en cada `tools.py`):** las guías de equipaje, los músculos y rutinas y
-  los sitios turísticos con sus horarios y precios.
-- **Probado:** cada caso de la pauta, en LOCAL y en HEROKU, con fecha, solicitud, resultado esperado
-  y obtenido en `evidencias/taller-implementacion/README.md`.
+- **Real:** Gemini, la comunicación A2A entre procesos, el control de acceso, los mensajes de
+  Telegram, el servidor MCP local, la memoria SQLite y el especialista n8n.
+- **Simulado (datos estáticos en cada `tools.py`):** las guías de equipaje, los músculos y rutinas,
+  los sitios turísticos con sus horarios y precios, y los valores referenciales de presupuesto,
+  documentos y transporte.
+- **Probado:** cada caso de la pauta de la tarea final, con entorno, fecha, solicitud, resultado
+  esperado y obtenido, en `evidencias/taller-implementacion/entrega-final/README.md`. Las del taller
+  anterior siguen en `evidencias/taller-implementacion/README.md`.
 - **Pendiente:** autorizar el ID de Telegram del evaluador en el bot de Heroku cuando lo envíe por
   vía privada.
 
 ## Qué datos deben conservarse
 
-Ninguno es obligatorio: los agentes no tienen base de datos. La memoria de cada conversación
-(`MemorySaver`) y las tareas A2A viven en RAM y se pierden al reiniciar un proceso o cuando Heroku
-reinicia la app (por ejemplo, al despertarla). Lo único que hay que guardar entre despliegues es la
+Los agentes especialistas no tienen base de datos: su memoria y las tareas A2A viven en RAM. El
+**coordinador** guarda cada hilo en SQLite (`MEMORIA_COORDINADOR=sqlite`, archivo
+`RUTA_MEMORIA_COORDINADOR`, por defecto `data/coordinador.sqlite`, fuera del repo): sobrevive a un
+reinicio del proceso. En Heroku el disco es efímero, así que esa base se pierde cuando el dyno se
+reinicia o se vuelve a desplegar. Lo único que hay que guardar entre despliegues es la
 **configuración**: las variables de `.env` en local, o las *Config Vars* de cada app en Heroku
 (claves, `URLS_AGENTES`/`CLAVES_AGENTES`, token y secreto del bot). Los puertos, direcciones y
 secretos se configuran por variables, sin tocar el código.
@@ -365,7 +374,10 @@ secretos se configuran por variables, sin tocar el código.
 
 ## Límites conocidos
 
-- La memoria de las conversaciones (`MemorySaver`) vive en RAM: se pierde al reiniciar.
+- La memoria del coordinador sobrevive a reinicios en local (SQLite); en Heroku dura mientras el
+  dyno no se reinicie. La memoria de los agentes especialistas vive en RAM.
+- Presupuestos y documentos son referenciales y solo cubren los destinos cargados (Pucón, Punta Arenas,
+  Iquique, Santiago y Valparaíso para presupuesto); para otros destinos el agente lo dice y no inventa montos.
 - Los datos de cada agente son estáticos: solo cubren las ciudades y casos que tienen cargados.
 - Un bot de Telegram no puede usarse por polling en dos computadores a la vez, ni por polling y
   webhook al mismo tiempo.
@@ -383,13 +395,15 @@ web: uvicorn $APP_MODULO:app --host 0.0.0.0 --port $PORT
 Variables de cada app de agente: `APP_MODULO` (ej.: `src.agente_pato.server`), `MODELO`,
 `URL_PUBLICA` (la URL de la app, sin `/` final), `GOOGLE_API_KEY` y su clave (`CLAVE_PATO`,
 `CLAVE_DANI` o `CLAVE_CRISTIAN`). Se despliega desde **Deploy → GitHub → Manual deploy** con la rama
-`taller-sistema-agentes` (si el repo no es tuyo, conéctalo desde un fork y usa **Sync fork** antes de
+`entrega-final-curso2` (si el repo no es tuyo, conéctalo desde un fork y usa **Sync fork** antes de
 cada despliegue).
 
 La app del coordinador es `coordinador-grupo3-dani-2026`. Sus variables incluyen `APP_MODULO` (valor
 `src.coordinador.server`), `GOOGLE_API_KEY`, `MODELO`, `CLAVE_COORDINADOR`, `URL_COORDINADOR`,
 `URLS_AGENTES`, `CLAVES_AGENTES`, `TIEMPO_FICHA_A2A=30`, `TELEGRAM_TOKEN`,
-`TELEGRAM_SECRETO_WEBHOOK`, `TELEGRAM_USUARIOS_PERMITIDOS` y `TELEGRAM_CHAT_AVISO`. En
+`TELEGRAM_SECRETO_WEBHOOK`, `TELEGRAM_USUARIOS_PERMITIDOS` y `TELEGRAM_CHAT_AVISO`; para la entrega
+final, además, `URL_N8N_ESPECIALISTA`, `CLAVE_N8N_ESPECIALISTA`, `MEMORIA_COORDINADOR`, `INTENTOS_A2A`
+y, si se usa un servidor MCP externo, `MCP_COMANDO` y `MCP_ARGS` (vacíos: se usa el del repo). En
 `URLS_AGENTES` y `CLAVES_AGENTES`, el orden debe ser siempre Maleta (Dani), Entrenamiento (Pato) y
 Sitios (Cristian). No copies valores secretos a este README.
 
@@ -413,9 +427,10 @@ el cambio a Eco requiere una suscripción Eco en la cuenta.
 
 ## Evidencias
 
-**Índice con el formato de la pauta (entorno y fecha, solicitud, esperado, obtenido y observaciones):
-`evidencias/taller-implementacion/README.md`.** Las evidencias están separadas en `local/` y
-`heroku/`; el checklist de evaluación está en `SPEC.md`.
+**Tarea final del Curso 2:** índice criterio por criterio en
+`evidencias/taller-implementacion/entrega-final/README.md`. El índice del taller anterior sigue en
+`evidencias/taller-implementacion/README.md`, con su checklist en `SPEC.md`. Las evidencias están
+separadas en `local/` y `heroku/`.
 
 ## Estructura
 
