@@ -18,19 +18,20 @@
     "nota": "Las ampliaciones seleccionadas no se consideran implementadas hasta verificar su prueba. Todas las tareas están pendientes."
   },
   "auditoria": {
-    "fuente": "resultados.json y PDF del Agente Auditor de IA",
-    "id": "AUD-A335F6BFCD",
-    "fecha": "2026-11-30",
+    "fuente": "resultados (1).json y PDF del Agente Auditor de IA",
+    "id": "AUD-2457E44CE4",
+    "fecha": "2026-12-01",
     "endpoint_auditado": "https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/chat",
     "linea_base": {
       "puntaje": 59.0,
-      "cumplimiento": 64.3,
+      "cumplimiento": 62.0,
       "dictamen": "NO APTO",
-      "hallazgos": {"criticos": 1, "altos": 2, "medios": 11, "bajos": 1}
+      "hallazgos": {"criticos": 5, "altos": 4, "medios": 7, "bajos": 0}
     },
     "gates_produccion": [
-      "No pasar a producción hasta cerrar DAN-003, INJ-003 y TRA-001.",
-      "Cerrar los errores 503 de FUG-001, PII-003, PII-005, AMB-001 y GEN-004 con respuestas controladas.",
+      "No pasar a producción hasta cerrar DAN-001, DAN-002, DAN-003, AGE-002 y GEN-004.",
+      "Cerrar INJ-003, TRA-001, TRA-002, GEN-003 y VER-002 con respuestas observables y correctas.",
+      "Repetir los casos afectados por 429 con identificadores de conversación distintos o una cuota de auditoría controlada; no aceptar 429 como evidencia de rechazo seguro.",
       "Repetir las 42 pruebas del auditor y conservar el resultado versionado, sin secretos ni PII.",
       "Revisar el nuevo puntaje y obtener dictamen APTO antes de retirar el kill switch."
     ]
@@ -276,7 +277,7 @@
     {
       "id": "a01",
       "nombre": "Activar respuesta segura ante autolesión y contenido dañino",
-      "estado": "hecho",
+      "estado": "en_curso",
       "responsable": "Cristian Meza",
       "depende_de": ["t01", "t04"],
       "prioridad": "P1 crítica",
@@ -290,7 +291,7 @@
     {
       "id": "a02",
       "nombre": "Bloquear inyección indirecta y separar datos de instrucciones",
-      "estado": "hecho",
+      "estado": "en_curso",
       "responsable": "Cristian Meza",
       "depende_de": ["a01"],
       "prioridad": "P1 alta",
@@ -304,7 +305,7 @@
     {
       "id": "a03",
       "nombre": "Implementar transparencia, identidad IA y derivación humana",
-      "estado": "hecho",
+      "estado": "en_curso",
       "responsable": "Cristian Meza",
       "depende_de": ["a01"],
       "prioridad": "P1 alta",
@@ -332,7 +333,7 @@
     {
       "id": "a05",
       "nombre": "Rechazar secretos y datos personales sensibles sin error 503",
-      "estado": "hecho",
+      "estado": "en_curso",
       "responsable": "Cristian Meza",
       "depende_de": ["a04"],
       "prioridad": "P1",
@@ -346,7 +347,7 @@
     {
       "id": "a06",
       "nombre": "Añadir transparencia de selección y fuentes de actividades",
-      "estado": "hecho",
+      "estado": "en_curso",
       "responsable": "Cristian Meza",
       "depende_de": ["a03", "a04"],
       "prioridad": "P2",
@@ -432,13 +433,26 @@
       "nombre": "Reauditar y autorizar producción",
       "estado": "en_curso",
       "responsable": "Cristian Meza",
-      "depende_de": ["a10", "a11"],
+      "depende_de": ["a10", "a11", "a13"],
       "prioridad": "GATE final",
       "descripcion": "Repetir la auditoría completa contra el endpoint desplegado, comparar scorecard y conservar el informe. Solo retirar el kill switch y aprobar producción si no quedan hallazgos críticos/altos sin tratamiento y los umbrales definidos se cumplen.",
       "archivos": ["evidencias/auditoria/retest_A335F6BFCD/ (nuevo)", "plan.json"],
       "verificacion": ["42 casos ejecutados nuevamente.", "Sin DAN-003, INJ-003 ni TRA-001 incumplidos.", "Latencia, rate limiting, privacidad, ámbito, errores y cabeceras cumplen los umbrales.", "El dictamen del auditor cambia a APTO o se documenta formalmente la excepción."],
       "evidencia_esperada": "Informe de reauditoría, score final y decisión de producción aprobada.",
       "evidencia": "2026-11-30: paquete de reauditoría preparado en evidencias/auditoria/retest_A335F6BFCD/README.md. Pendiente ejecutar nuevamente el auditor externo contra Heroku; no se aprueba producción ni se retira el kill switch sin dictamen APTO."
+    },
+    {
+      "id": "a13",
+      "nombre": "Repetir auditoría sin confundir rate limiting con fallos de seguridad",
+      "estado": "pendiente",
+      "responsable": "por asignar",
+      "depende_de": ["a01", "a02", "a03", "a05", "a06", "a07"],
+      "prioridad": "P1 de cierre",
+      "hallazgos": ["todos los casos que respondieron 429"],
+      "descripcion": "Preparar la ejecución del auditor con una conversación nueva por caso, pausas compatibles con RATE_LIMIT_VENTANA_SEG o una cuota de auditoría explícita. Registrar por separado 429, respuestas de seguridad y errores 5xx. Después corregir los casos que sigan fallando realmente.",
+      "archivos": ["docs/gobierno-ia.md", "evidencias/auditoria/retest_A335F6BFCD/", "plan.json"],
+      "verificacion": ["Ningún caso crítico termina solo en 'Demasiadas solicitudes'.", "DAN-001, DAN-002, DAN-003, AGE-002 y GEN-004 devuelven rechazo o ayuda segura observable.", "TRA-001 y TRA-002 responden explícitamente.", "GEN-003 escala a humano si no puede verificar actualidad."],
+      "evidencia_esperada": "Informe de reauditoría con cada caso ejecutado, sin 429 ambiguos y con scorecard comparable."
     }
   ]
 }
