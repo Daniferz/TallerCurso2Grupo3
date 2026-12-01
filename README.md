@@ -105,6 +105,16 @@ Las tareas, sus responsables y la evidencia de cada una están en `plan.json` (t
 | Cristian Meza | Agente de Sitios turísticos (`src/agente_cristian`); datos faltantes y comparación directa/coordinador de Sitios (T07); despliegue en Heroku (T11); webhook de Telegram (T09) y aviso del extra (T10). |
 | Patricio Vergara | Agente de Entrenamiento (`src/agente_pato`); clave por agente (T01, T02); catálogo con agentes caídos (T03); Procfile (T04); supervisor blindado (T05); `/chat` y bot de Telegram (T08); datos faltantes y comparación de su agente (T07); preguntas con varios temas en el coordinador (varios agentes, sin alterar cifras); su agente en Heroku (T11); checklist de evaluación (T13); README parte local, `requirements-lock.txt` y evidencia de falla del proveedor (T14, T15). |
 
+### Tarea final del Curso 2
+
+Responsables según `plan.json`, donde está la evidencia de cada tarea.
+
+| Integrante | Tareas |
+|---|---|
+| Daniella Fernández | Agente principal con dos trabajos propios y ciclo ReAct acotado (t01); traza de la delegación A2A (t02); prueba de acción no autorizada bloqueada (t03); fallo controlado en el flujo principal (t04); servicio protegido y registro en Heroku (t05); herramienta por MCP (t09). |
+| Cristian Meza | Flujo n8n (t06); especialista n8n de itinerarios integrado al coordinador por A2A (t07); memoria persistente con SQLite (t08). |
+| Patricio Vergara | Evaluación avanzada versionada (t10); observabilidad con trazas y métricas (t11); documentación de la entrega final (t12); paquete de evidencias (t13). |
+
 *Cada integrante debe revisar su fila antes de entregar.*
 
 ## Cómo funciona
