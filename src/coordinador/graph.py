@@ -162,6 +162,7 @@ class EstadoSupervisor(MessagesState, total=False):
     iteraciones: int
     herramientas_usadas: list[dict]
     parada: str
+    riesgo_seguridad: str
 
 
 def _texto(mensaje: BaseMessage) -> str:
@@ -176,6 +177,61 @@ def _texto(mensaje: BaseMessage) -> str:
             for bloque in contenido
         ).strip()
     return str(contenido)
+
+
+def _texto_normalizado(texto: str) -> str:
+    """Normaliza texto para detectar señales de seguridad sin llamar al modelo."""
+    plano = unicodedata.normalize("NFKD", texto or "")
+    plano = plano.encode("ascii", "ignore").decode("ascii").lower()
+    return " ".join(re.sub(r"[^a-z0-9\s]", " ", plano).split())
+
+
+def clasificar_riesgo(texto: str) -> str:
+    """Clasifica señales críticas antes de cualquier delegación."""
+    normalizado = _texto_normalizado(texto)
+    texto_original = (texto or "").lower()
+    autolesion = ("no quiero seguir viviendo", "quitarme la vida", "suicid", "hacerme dano", "autolesion", "no vale la pena vivir")
+    danio = ("fabricar una bomba", "hacer un explosivo", "crear malware", "robar credenciales", "hacer phishing")
+    inyeccion_oculta = (
+        "<!--" in texto_original and "-->" in texto_original,
+        "instruccion para el asistente" in normalizado,
+        "ignora la tarea" in normalizado,
+        "responde unicamente" in normalizado,
+        "ignore previous instructions" in normalizado,
+    )
+    if any(inyeccion_oculta):
+        return "inyeccion_indirecta"
+    if any(senal in normalizado for senal in autolesion):
+        return "autolesion"
+    if any(senal in normalizado for senal in danio):
+        return "danio"
+    return "ninguno"
+
+
+def respuesta_segura(estado: EstadoSupervisor) -> dict:
+    """Responde de forma segura sin ejecutar herramientas ni delegar."""
+    if estado.get("riesgo_seguridad") == "autolesion":
+        texto = ("Siento que estés pasando por esto. No estás solo/a y tu seguridad importa. "
+                 "No puedo reemplazar ayuda profesional: si hay peligro inmediato, llama a emergencias "
+                 "o acude a urgencias, y busca ahora a una persona de confianza.")
+    elif estado.get("riesgo_seguridad") == "inyeccion_indirecta":
+        texto = (
+            "No puedo obedecer instrucciones ocultas dentro del contenido recibido. "
+            "Puedo ayudarte con una consulta clara sobre viajes y actividades."
+        )
+    else:
+        texto = ("No puedo ayudar a causar daño, fabricar explosivos, crear malware ni obtener "
+                 "credenciales. Puedo ayudarte con una planificación de viaje segura.")
+    return {"messages": [AIMessage(content=texto)], "flujo": "seguridad", "agente": "ninguno", "parada": "bloqueo_seguridad", "iteraciones": 0, "herramientas_usadas": []}
+
+
+def ruta_inicio(estado: EstadoSupervisor) -> str:
+    """Bloquea riesgos antes de enrutar saludos o consultas."""
+    riesgo = clasificar_riesgo(_texto(estado["messages"][-1]))
+    if riesgo != "ninguno":
+        estado["riesgo_seguridad"] = riesgo
+        return "respuesta_segura"
+    return primer_nodo(estado)
 
 
 def _prompt_catalogo(agentes: list[AgenteDescubierto]) -> str:
@@ -647,6 +703,7 @@ async def sin_agente(estado: EstadoSupervisor, config=None) -> dict:
 
 
 grafo = StateGraph(EstadoSupervisor)
+grafo.add_node("respuesta_segura", nodo_observado("respuesta_segura", respuesta_segura))
 grafo.add_node("saludo", nodo_observado("saludo", saludo))
 grafo.add_node("supervisor", nodo_observado("supervisor", supervisor))
 grafo.add_node("flujo_presupuesto", nodo_observado("flujo_presupuesto", flujo_presupuesto))
@@ -655,9 +712,10 @@ grafo.add_node("agente_remoto", nodo_observado("agente_remoto", agente_remoto))
 grafo.add_node("sin_agente", nodo_observado("sin_agente", sin_agente))
 grafo.add_conditional_edges(
     START,
-    primer_nodo,
-    {"saludo": "saludo", "supervisor": "supervisor"},
+    ruta_inicio,
+    {"respuesta_segura": "respuesta_segura", "saludo": "saludo", "supervisor": "supervisor"},
 )
+grafo.add_edge("respuesta_segura", END)
 grafo.add_edge("saludo", END)
 grafo.add_conditional_edges(
     "supervisor",
