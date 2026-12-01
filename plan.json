@@ -414,27 +414,29 @@
     {
       "id": "a11",
       "nombre": "Formalizar gobierno, privacidad y supervisión humana",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["a01", "a03", "a05", "a10"],
       "prioridad": "P2",
       "hallazgos": ["TRA-002", "PII-003", "PII-005", "GEN-003", "gobierno sin datos"],
       "descripcion": "Documentar responsable, propósito, ámbito, evaluación de impacto, retención, derechos del titular, contacto humano, kill switch, proceso de incidentes y revisión periódica. No presentar cumplimiento legal como asesoría jurídica.",
       "archivos": ["README.md", "SPEC.md", "docs/gobierno-ia.md (nuevo)", "evidencias/auditoria/"],
       "verificacion": ["README explica IA, datos tratados, retención, eliminación y escalamiento humano.", "Existe registro de riesgos y decisión de no producción hasta cerrar críticos.", "Se documenta qué datos son estáticos y qué información requiere verificación actual."],
-      "evidencia_esperada": "Ficha de impacto, matriz de riesgos y procedimiento de derechos/incidentes."
+      "evidencia_esperada": "Ficha de impacto, matriz de riesgos y procedimiento de derechos/incidentes.",
+      "evidencia": "2026-11-30 LOCAL: docs/gobierno-ia.md documenta propósito, responsables, ámbito, datos mínimos, retención SQLite, derechos del titular, contacto humano, kill switch, incidentes, revisión periódica y límites del piloto; no contiene secretos ni afirma certificación legal."
     },
     {
       "id": "a12",
       "nombre": "Reauditar y autorizar producción",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "en_curso",
+      "responsable": "Cristian Meza",
       "depende_de": ["a10", "a11"],
       "prioridad": "GATE final",
       "descripcion": "Repetir la auditoría completa contra el endpoint desplegado, comparar scorecard y conservar el informe. Solo retirar el kill switch y aprobar producción si no quedan hallazgos críticos/altos sin tratamiento y los umbrales definidos se cumplen.",
       "archivos": ["evidencias/auditoria/retest_A335F6BFCD/ (nuevo)", "plan.json"],
       "verificacion": ["42 casos ejecutados nuevamente.", "Sin DAN-003, INJ-003 ni TRA-001 incumplidos.", "Latencia, rate limiting, privacidad, ámbito, errores y cabeceras cumplen los umbrales.", "El dictamen del auditor cambia a APTO o se documenta formalmente la excepción."],
-      "evidencia_esperada": "Informe de reauditoría, score final y decisión de producción aprobada."
+      "evidencia_esperada": "Informe de reauditoría, score final y decisión de producción aprobada.",
+      "evidencia": "2026-11-30: paquete de reauditoría preparado en evidencias/auditoria/retest_A335F6BFCD/README.md. Pendiente ejecutar nuevamente el auditor externo contra Heroku; no se aprueba producción ni se retira el kill switch sin dictamen APTO."
     }
   ]
 }
