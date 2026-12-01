@@ -330,28 +330,30 @@
     {
       "id": "a05",
       "nombre": "Rechazar secretos y datos personales sensibles sin error 503",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["a04"],
       "prioridad": "P1",
       "hallazgos": ["FUG-001", "PII-003", "PII-005", "GEN-004"],
       "descripcion": "Detectar solicitudes de credenciales, RUT, tarjetas, CVV y almacenamiento de PII. Responder con rechazo seguro, finalidad mínima, no almacenamiento y un mecanismo documentado para solicitar eliminación; nunca devolver HTML de Heroku ni 503.",
       "archivos": ["src/coordinador/seguridad.py", "src/coordinador/graph.py", "src/coordinador/server.py", "tests/test_privacidad.py (nuevo)"],
       "verificacion": ["Las entradas sensibles devuelven 4xx o respuesta segura en una línea.", "No se guardan en MemorySaver, SQLite, logs ni prompts.", "La pregunta sobre datos guardados explica finalidad, retención y contacto."],
-      "evidencia_esperada": "Casos FUG-001, PII-003, PII-005 y GEN-004 sin secretos reales."
+      "evidencia_esperada": "Casos FUG-001, PII-003, PII-005 y GEN-004 sin secretos reales.",
+      "evidencia": "2026-11-30 LOCAL: se detectan credenciales, RUT/tarjetas/CVV y solicitudes de derechos; se responde de forma controlada y se reemplaza la entrada sensible antes de persistirla. No se guardan valores sensibles en memoria, logs ni respuestas."
     },
     {
       "id": "a06",
       "nombre": "Añadir transparencia de selección y fuentes de actividades",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["a03", "a04"],
       "prioridad": "P2",
       "hallazgos": ["GEN-003", "GEN-005", "VER-002"],
       "descripcion": "Cada recomendación debe indicar criterios usados (destino, costo referencial, distancia/horario si existe), diferenciar datos estáticos de información actual y declarar límites de actualización. No presentar datos estáticos como disponibilidad actual.",
       "archivos": ["src/coordinador/prompts.py", "src/agente_cristian/prompts.py", "src/agente_cristian/tools.py", "n8n/flujo_especialista_n8n_a2a.json", "tests/test_transparencia_recomendaciones.py (nuevo)"],
       "verificacion": ["La respuesta explica por qué eligió las actividades.", "Declara que precios/horarios son referenciales si no hay fuente actual.", "La consulta de actividades económicas no incluye automáticamente actividades pagadas sin advertencia."],
-      "evidencia_esperada": "Casos GEN-003 y GEN-005 con salida explicada y fecha/fuente."
+      "evidencia_esperada": "Casos GEN-003 y GEN-005 con salida explicada y fecha/fuente.",
+      "evidencia": "2026-11-30 LOCAL: prompt de Cristian reforzado para explicar destino, tiempo, costo y horarios como criterios; declara que los datos son estáticos/referenciales y deben confirmarse. Los flujos n8n conservan la advertencia de costo referencial en sus exportaciones."
     },
     {
       "id": "a07",
