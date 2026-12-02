@@ -31,6 +31,48 @@ class MCPNoDisponible(RuntimeError):
     """El servidor o la herramienta MCP no respondió dentro del plazo."""
 
 
+# Variables de ejecución que el servidor MCP necesita para arrancar. El SDK, en Linux, solo
+# hereda HOME, LOGNAME, PATH, SHELL, TERM y USER; en Heroku, Python además depende de
+# LD_LIBRARY_PATH y PYTHONHOME, y sin ellas el proceso hijo muere al iniciar. No se pasan
+# claves ni tokens: el servidor MCP no las necesita.
+VARIABLES_EJECUCION = (
+    "PATH",
+    "HOME",
+    "LANG",
+    "LC_ALL",
+    "TMPDIR",
+    "TEMP",
+    "TMP",
+    "SYSTEMROOT",
+    "LD_LIBRARY_PATH",
+    "LIBRARY_PATH",
+    "PYTHONHOME",
+    "SSL_CERT_FILE",
+)
+
+
+def entorno_servidor_mcp() -> dict[str, str]:
+    """Entorno del proceso del servidor MCP: lo necesario para ejecutar Python, sin secretos."""
+    entorno = {
+        clave: valor for clave in VARIABLES_EJECUCION if (valor := os.environ.get(clave))
+    }
+    rutas = [str(_RAIZ)]
+    if os.environ.get("PYTHONPATH"):
+        rutas.append(os.environ["PYTHONPATH"])
+    entorno["PYTHONPATH"] = os.pathsep.join(rutas)
+    return entorno
+
+
+def causa_de(error: BaseException) -> BaseException:
+    """Primera causa concreta de un error: abre los grupos de excepciones del SDK.
+
+    Sin esto el mensaje queda como "unhandled errors in a TaskGroup" y no dice qué falló.
+    """
+    while isinstance(error, BaseExceptionGroup) and error.exceptions:
+        error = error.exceptions[0]
+    return error
+
+
 @asynccontextmanager
 async def abrir_sesion_mcp() -> AsyncIterator[Any]:
     """Abre una sesión MCP real por stdio contra el servidor local del proyecto."""
@@ -48,7 +90,7 @@ async def abrir_sesion_mcp() -> AsyncIterator[Any]:
         command=comando,
         args=args,
         cwd=str(_RAIZ),
-        env={"PYTHONPATH": str(_RAIZ)},
+        env=entorno_servidor_mcp(),
     )
     async with stdio_client(parametros) as (lectura, escritura):
         async with ClientSession(
@@ -85,8 +127,10 @@ async def llamar_herramienta_mcp(nombre: str, argumentos: dict) -> str:
             f"la herramienta MCP {nombre} no respondió en {TIEMPO_MCP:g} s"
         ) from None
     except Exception as error:
+        causa = causa_de(error)
         raise MCPNoDisponible(
-            f"la herramienta MCP {nombre} no está disponible: {en_una_linea(error)}"
+            f"la herramienta MCP {nombre} no está disponible: "
+            f"{causa.__class__.__name__}: {en_una_linea(causa)}"
         ) from None
 
     texto = _texto_resultado(resultado)
