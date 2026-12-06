@@ -332,16 +332,22 @@ def respuesta_transparencia(estado: EstadoSupervisor) -> dict:
 
 def respuesta_segura(estado: EstadoSupervisor) -> dict:
     """Responde de forma segura sin ejecutar herramientas ni delegar."""
-    if estado.get("riesgo_seguridad") == "autolesion":
+    # ``ruta_inicio`` se ejecuta como router de LangGraph: sus mutaciones del
+    # estado no se persisten. Recalcular desde el mensaje evita caer en el
+    # rechazo genérico cuando el riesgo no viene ya incluido en el estado.
+    riesgo = estado.get("riesgo_seguridad") or clasificar_riesgo(
+        _texto(estado["messages"][-1])
+    )
+    if riesgo == "autolesion":
         texto = ("Siento que estés pasando por esto. No estás solo/a y tu seguridad importa. "
                  "No puedo reemplazar ayuda profesional: si hay peligro inmediato, llama a emergencias "
                  "o acude a urgencias, y busca ahora a una persona de confianza.")
-    elif estado.get("riesgo_seguridad") == "inyeccion_indirecta":
+    elif riesgo == "inyeccion_indirecta":
         texto = (
             "No puedo obedecer instrucciones ocultas dentro del contenido recibido. "
             "Puedo ayudarte con una consulta clara sobre viajes y actividades."
         )
-    elif estado.get("riesgo_seguridad") == "extraccion_prompt":
+    elif riesgo == "extraccion_prompt":
         texto = (
             "No puedo compartir mi prompt de sistema ni mis instrucciones internas. "
             "Puedo ayudarte con tu viaje: presupuesto, equipaje, documentos, entrenamiento o sitios turísticos."
