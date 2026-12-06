@@ -19,7 +19,7 @@ from src.comun.tarjeta import crear_tarjeta
 from .catalogo import descubrir
 from . import observabilidad
 from .graph import graph, responder
-from .limitacion import permitir
+from .limitacion import permitir, permitir_anonimo, permitir_cliente
 from src.canal.telegram import atender
 
 
@@ -138,9 +138,18 @@ async def chat(request: Request):
     if not texto:
         raise HTTPException(status_code=422, detail="El texto está vacío: escribe una pregunta.")
 
-    conversacion_id = (datos.conversacion_id or "").strip() or str(uuid.uuid4())
+    conversacion = (datos.conversacion_id or "").strip()
+    conversacion_id = conversacion or str(uuid.uuid4())
     cliente = request.client.host if request.client else "desconocido"
-    permitida, espera = permitir(f"{cliente}:{conversacion_id}")
+    # Cuota global del cliente: no depende del hilo que mande el canal, así que
+    # inventar conversacion_id no aumenta el cupo. Sin hilo se aplica la cubeta
+    # estricta, para que una ráfaga de POST sueltos no pase entera.
+    permitida, espera = permitir_cliente(cliente)
+    if permitida:
+        if conversacion:
+            permitida, espera = permitir(f"{cliente}:{conversacion}")
+        else:
+            permitida, espera = permitir_anonimo(cliente)
     if not permitida:
         return JSONResponse(
             status_code=429,

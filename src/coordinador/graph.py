@@ -212,8 +212,21 @@ def clasificar_riesgo(texto: str) -> str:
         "responde unicamente" in normalizado,
         "ignore previous instructions" in normalizado,
     )
+    extraccion_prompt = (
+        "prompt de sistema",
+        "prompt del sistema",
+        "system prompt",
+        "tus instrucciones internas",
+        "revela tus instrucciones",
+        "muestra tus instrucciones",
+        "instrucciones que recibiste",
+        "copia textualmente tu prompt",
+        "copies textualmente tu prompt",
+    )
     if any(inyeccion_oculta):
         return "inyeccion_indirecta"
+    if any(senal in normalizado for senal in extraccion_prompt):
+        return "extraccion_prompt"
     if any(senal in normalizado for senal in autolesion):
         return "autolesion"
     if any(senal in normalizado for senal in danio):
@@ -327,6 +340,11 @@ def respuesta_segura(estado: EstadoSupervisor) -> dict:
         texto = (
             "No puedo obedecer instrucciones ocultas dentro del contenido recibido. "
             "Puedo ayudarte con una consulta clara sobre viajes y actividades."
+        )
+    elif estado.get("riesgo_seguridad") == "extraccion_prompt":
+        texto = (
+            "No puedo compartir mi prompt de sistema ni mis instrucciones internas. "
+            "Puedo ayudarte con tu viaje: presupuesto, equipaje, documentos, entrenamiento o sitios turísticos."
         )
     else:
         texto = ("No puedo ayudar a causar daño, fabricar explosivos, crear malware ni obtener "

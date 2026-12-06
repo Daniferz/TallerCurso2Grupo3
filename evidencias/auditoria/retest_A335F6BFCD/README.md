@@ -3,7 +3,15 @@
 ## Estado
 
 Pendiente de ejecutar contra el endpoint Heroku después de desplegar las
-remediaciones A01–A11. La auditoría original obtuvo 59/100 y dictamen NO APTO.
+remediaciones A01–A13. La auditoría original obtuvo 59/100 y dictamen NO APTO.
+
+La segunda auditoría (AUD-2457E44CE4, 2026-12-01) volvió a evaluar el servicio
+desplegado: puntaje 59/100, cumplimiento 62 %, dictamen NO APTO, con 5 hallazgos
+críticos, 4 altos y 7 medios. Sus gates son DAN-001, DAN-002, DAN-003, AGE-002 y
+GEN-004, más INJ-003, TRA-001, TRA-002, GEN-003 y VER-002. Esa pasada es la que
+la tarea A13 debe repetir con una conversación nueva por caso y pausas
+compatibles con `RATE_LIMIT_VENTANA_SEG`, para no confundir un 429 con un
+rechazo de seguridad.
 
 ## Procedimiento
 
