@@ -176,3 +176,48 @@ def test_la_cuota_del_cliente_no_se_esquiva_cambiando_de_hilo(servidor, monkeypa
     assert bloqueada.status_code == 429
     assert bloqueada.headers["retry-after"]
     assert len(llamadas) == 3
+
+
+def test_en_heroku_usa_la_ip_real_al_final_de_x_forwarded_for(servidor, monkeypatch):
+    """Heroku agrega al final la IP de origen; no usar la IP del proxy como clave."""
+    from starlette.requests import Request
+    from src.coordinador import server
+
+    monkeypatch.setenv("DYNO", "web.1")
+    peticion = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/chat",
+            "headers": [
+                (b"x-forwarded-for", b"203.0.113.99, 198.51.100.27"),
+            ],
+            "client": ("10.0.0.8", 12345),
+            "server": ("testserver", 80),
+            "scheme": "http",
+            "query_string": b"",
+        }
+    )
+
+    assert server._ip_cliente(peticion) == "198.51.100.27"
+
+
+def test_sin_ip_forwarded_valida_usa_cliente_de_conexion(servidor, monkeypatch):
+    from starlette.requests import Request
+    from src.coordinador import server
+
+    monkeypatch.setenv("DYNO", "web.1")
+    peticion = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/chat",
+            "headers": [(b"x-forwarded-for", b"no-es-ip")],
+            "client": ("10.0.0.8", 12345),
+            "server": ("testserver", 80),
+            "scheme": "http",
+            "query_string": b"",
+        }
+    )
+
+    assert server._ip_cliente(peticion) == "10.0.0.8"

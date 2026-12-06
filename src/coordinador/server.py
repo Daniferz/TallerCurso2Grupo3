@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import uuid
@@ -96,6 +97,20 @@ async def _detalle_ejecucion(conversacion_id: str) -> dict:
 FORMATO_CHAT = 'Envía JSON: {"texto": "tu pregunta", "conversacion_id": "opcional"}.'
 
 
+def _ip_cliente(request: Request) -> str:
+    """Obtiene la IP origen; en Heroku confía en la IP añadida por su router."""
+    if os.getenv("DYNO"):
+        reenviadas = request.headers.get("x-forwarded-for", "")
+        # Heroku agrega la IP que conectó al router al final de la cadena. Tomar
+        # el último valor evita que un cliente eluda la cuota anteponiendo uno falso.
+        for valor in reversed(reenviadas.split(",")):
+            try:
+                return str(ipaddress.ip_address(valor.strip()))
+            except ValueError:
+                continue
+    return request.client.host if request.client else "desconocido"
+
+
 def _leer_mensaje_chat(cuerpo: bytes) -> MensajeChat:
     """Lee el JSON de /chat con mensajes de error claros en español.
 
@@ -140,7 +155,7 @@ async def chat(request: Request):
 
     conversacion = (datos.conversacion_id or "").strip()
     conversacion_id = conversacion or str(uuid.uuid4())
-    cliente = request.client.host if request.client else "desconocido"
+    cliente = _ip_cliente(request)
     # Cuota global del cliente: no depende del hilo que mande el canal, así que
     # inventar conversacion_id no aumenta el cupo. Sin hilo se aplica la cubeta
     # estricta, para que una ráfaga de POST sueltos no pase entera.
