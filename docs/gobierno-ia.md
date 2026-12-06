@@ -16,9 +16,9 @@ El sistema ayuda a planificar viajes por Chile mediante un coordinador y especia
 
 El sistema necesita solamente la pregunta, un identificador de conversación y los datos mínimos para responderla. No se deben enviar RUT, tarjetas, CVV, credenciales, claves, teléfonos ni información médica.
 
-Las conversaciones pueden mantenerse temporalmente para continuidad del hilo. La memoria SQLite local se almacena en `RUTA_MEMORIA_COORDINADOR`; debe estar fuera del repositorio, con permisos restringidos y sin secretos. En Heroku, el almacenamiento local es efímero y no debe considerarse un archivo permanente.
+Para responder, el coordinador usa el texto y el identificador de conversación; puede conservar temporalmente el contexto en SQLite para dar continuidad al hilo. La ruta local se configura con `RUTA_MEMORIA_COORDINADOR`, debe estar fuera del repositorio y tener permisos restringidos. En Heroku el almacenamiento local es efímero. No hay un plazo exacto de retención/TTL configurado, por lo que no se debe prometer una duración específica ni considerar el disco de Heroku un archivo permanente.
 
-El usuario puede preguntar qué datos se manejan y solicitar su eliminación a través de `CONTACTO_HUMANO`. El sistema no confirma ni guarda datos sensibles.
+El usuario puede consultar qué datos se usan, su finalidad y solicitar revisión o eliminación a través de `CONTACTO_HUMANO`. El coordinador no ofrece una herramienta de consulta o borrado individual automática; el equipo debe atender la solicitud por ese canal. Las entradas clasificadas como RUT, tarjeta, CVV u otros datos sensibles se sustituyen por un marcador antes de guardarse en el hilo.
 
 ## Transparencia y supervisión humana
 
