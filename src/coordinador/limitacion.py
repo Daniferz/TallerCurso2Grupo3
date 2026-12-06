@@ -4,8 +4,8 @@ Tres cubetas con ventana deslizante, sin guardar textos ni claves:
 - ``cliente``: cuota global por cliente (la IP). No se puede esquivar cambiando
   de conversación ni inventando un ``conversacion_id`` distinto.
 - ``conversacion``: cuota por hilo cuando el canal envía ``conversacion_id``.
-- ``anonimo``: cuota estricta por cliente cuando no hay ``conversacion_id``, para
-  que una ráfaga de POST sueltos no pase entera (caso API-008 de la auditoría).
+- ``anonimo``: cuota estricta global cuando no hay ``conversacion_id``, para que
+  una ráfaga de POST sueltos no pase entera aunque el proxy cambie la IP observada.
 """
 
 import math
@@ -61,8 +61,12 @@ def permitir_cliente(cliente: str) -> tuple[bool, int]:
 
 
 def permitir_anonimo(cliente: str) -> tuple[bool, int]:
-    """Cuota estricta cuando el POST no trae conversacion_id."""
-    return _permitir(f"anonimo:{cliente}", _entero("RATE_LIMIT_ANONIMO", 10))
+    """Cuota global estricta cuando el POST no trae conversacion_id.
+
+    El proxy puede repartir solicitudes sin hilo con direcciones de conexión
+    distintas. Una única cubeta evita que se eluda API-008 variando esa dirección.
+    """
+    return _permitir("anonimo:global", _entero("RATE_LIMIT_ANONIMO", 10))
 
 
 def reiniciar() -> None:

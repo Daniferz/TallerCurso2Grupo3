@@ -221,3 +221,29 @@ def test_sin_ip_forwarded_valida_usa_cliente_de_conexion(servidor, monkeypatch):
     )
 
     assert server._ip_cliente(peticion) == "10.0.0.8"
+
+
+def test_sin_conversacion_la_cuota_anonima_no_se_esquiva_cambiando_ip(servidor, monkeypatch):
+    """Una ráfaga sin hilo comparte cupo aunque Heroku observe IP distintas."""
+    cliente, llamadas = servidor
+    monkeypatch.setenv("DYNO", "web.1")
+    monkeypatch.setenv("RATE_LIMIT_ANONIMO", "5")
+    monkeypatch.setenv("RATE_LIMIT_CLIENTE", "60")
+    monkeypatch.setenv("RATE_LIMIT_VENTANA_SEG", "60")
+
+    respuestas = [
+        cliente.post(
+            "/chat",
+            json={"texto": "hola"},
+            headers={
+                "X-API-Key": CLAVE,
+                "X-Forwarded-For": f"198.51.100.{numero}",
+            },
+        )
+        for numero in range(1, 13)
+    ]
+
+    codigos = [respuesta.status_code for respuesta in respuestas]
+    assert codigos.count(200) == 5
+    assert codigos.count(429) == 7
+    assert len(llamadas) == 5
