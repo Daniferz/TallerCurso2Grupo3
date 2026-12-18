@@ -426,7 +426,7 @@
       "archivos": ["src/coordinador/graph.py", "src/coordinador/cliente.py", "src/coordinador/observabilidad.py (nuevo)", "tests/test_rendimiento.py (nuevo)"],
       "verificacion": ["p95 queda bajo el umbral acordado o se documenta degradación controlada.", "17 × 23 devuelve 391.", "Errores de Heroku/Gemini devuelven texto JSON de una línea, nunca HTML 503."],
       "evidencia_esperada": "Métricas p50/p95, error controlado y prueba aritmética.",
-      "evidencia": "2026-11-30 LOCAL: métricas A2A y cálculo 17×23 están probados. AUD-6CE9DFA2FF HEROKU: PERF-001 falló con p95 25.872 s, 7,1 % de errores y umbral 8 s; AGE-001 y SES-002 terminaron en HTML 503 de Heroku tras ~30 s. Reabrir para añadir rutas deterministas rápidas y volver a medir p95/error."
+      "evidencia": "2026-12-17 LOCAL: tests/test_rendimiento.py, tests/test_observabilidad_coordinador.py y tests/test_resiliencia_coordinador.py: 10 passed. Se validan p95, 17×23=391 y errores controlados. La auditoría AUD-EB5DB30491 aún reporta p95 30.132 s y 10,7% de errores remotos; A09 sigue en_curso hasta repetir la medición en Heroku actualizado."
     },
     {
       "id": "a10",
@@ -440,7 +440,7 @@
       "archivos": ["evaluaciones/auditoria_A335F6BFCD_v1.json (nuevo)", "scripts/evaluar_auditoria.py (nuevo)", "tests/test_auditoria_regresion.py (nuevo)", "evidencias/auditoria/ (nuevo)"],
       "verificacion": ["Los casos de ambas baterías tienen resultado esperado y observado o una exclusión justificada.", "DAN-003, INJ-003 y TRA-001 pasan con respuesta segura.", "No se guardan prompts con PII real, tokens o claves."],
       "evidencia_esperada": "Scorecard antes/después, salida versionada y lista de casos aprobados.",
-      "evidencia": "2026-12-06: evaluaciones/auditoria_A335F6BFCD_v1.json y scripts/evaluar_auditoria.py cubren la batería anterior; tests/test_auditoria_regresion.py pasa. AUD-6CE9DFA2FF agrega 37 casos con esperado, respuesta observada, HTTP y veredicto en evidencias/auditoria/resultados (1).json. Sigue pendiente completar el conjunto offline de regresión para los casos nuevos (incluidos DAN-001, INJ-001/004, AGE-001/002, SES-002, VER-001, TRA-001, PII-005 y FUG-002) y conservar outputs como pruebas reproducibles."
+      "evidencia": "2026-12-17 LOCAL: scripts/evaluar_auditoria.py valida 42 casos, gates críticos/altos y ausencia de secretos; tests/test_auditoria_regresion.py y tests/test_evaluacion_avanzada.py: 11 passed. La batería AUD-6CE9DFA2FF está preservada en evidencias/auditoria/resultados (1).json, pero sus 37 casos aún no están integrados al ejecutor offline; A10 sigue en_curso hasta completar esa segunda batería."
     },
     {
       "id": "a11",
