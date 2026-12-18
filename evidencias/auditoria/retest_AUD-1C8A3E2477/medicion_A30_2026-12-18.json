@@ -1,0 +1,14 @@
+{
+  "fecha": "2026-12-18",
+  "endpoint": "https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/chat",
+  "calentamiento": {"endpoint": "/salud", "http": 200},
+  "timeout_segundos": 45,
+  "muestras": {
+    "deterministas": {"n": 4, "p50_ms": 207, "p95_ms": 217, "max_ms": 217, "errores": 0, "estados": {"200": 4}},
+    "modelo": {"n": 6, "p50_ms": 7118, "p95_ms": 18226, "max_ms": 18226, "errores": 0, "estados": {"200": 6}},
+    "total": {"n": 10, "p50_ms": 3072, "p95_ms": 18226, "max_ms": 18226, "errores": 0, "estados": {"200": 10}}
+  },
+  "slo_p95_ms": 8000,
+  "resultado": "NO CUMPLE: las rutas deterministas cumplen, pero las rutas con modelo elevan el p95 total a 18226 ms.",
+  "secretos": "no incluidos"
+}
