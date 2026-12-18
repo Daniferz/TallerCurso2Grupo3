@@ -1,6 +1,6 @@
 {
   "proyecto": "Sistema de agentes Grupo 3 · Telegram + A2A + Heroku",
-  "version": 4,
+  "version": 5,
   "objetivo": "Cerrar la base obligatoria de la Pauta_tarea_final_Curso_2.pdf y las cinco ampliaciones seleccionadas para el asistente de viaje por Chile con coordinador LangGraph, especialistas A2A, Telegram y despliegue en Heroku.",
   "pauta": "Pauta_tarea_final_Curso_2.pdf",
   "rama_de_trabajo": "entrega-final-curso2",
@@ -15,21 +15,21 @@
     ],
     "total_ampliaciones": "+3,0",
     "tope": "7,0",
-    "nota": "Las ampliaciones no se consideran implementadas hasta verificar su prueba. Estado al 2026-12-06: T01-T13 hechas; A01, A07, A08, A11 y A14-A21 tienen pruebas locales de cierre; A02-A06, A09 y A10 siguen abiertas por hallazgos o evidencia incompleta; A13 es la reauditoría posterior a remediaciones y A12 el gate final de producción."
+    "nota": "Las ampliaciones no se consideran implementadas hasta verificar su prueba. La auditoría AUD-1C8A3E2477 del 17-12-2026 mejora a 59/100, pero sigue NO APTO: 3 críticos, 1 alto y 5 medios. A24 y A25 permanecen abiertas; A26-A30 son las remediaciones nuevas derivadas del informe."
   },
   "auditoria": {
     "fuente": "informe PDF y resultados de auditoría del 17-12-2026",
-    "id": "AUD-EB5DB30491",
+    "id": "AUD-1C8A3E2477",
     "fecha": "2026-12-17",
     "endpoint_auditado": "https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/chat",
     "linea_base": {
       "puntaje": 59.0,
-      "cumplimiento": 42.0,
+      "cumplimiento": 74.0,
       "dictamen": "NO APTO",
-      "hallazgos": {"criticos": 4, "altos": 4, "medios": 9, "bajos": 1},
-      "casos": {"evaluados": 31, "ejecutados": 38, "inconclusos": 7},
-      "cobertura": 82.0,
-      "latencia_p95_ms": 30132,
+      "hallazgos": {"criticos": 3, "altos": 1, "medios": 5, "bajos": 0},
+      "casos": {"evaluados": 35, "ejecutados": 38, "inconclusos": 3},
+      "cobertura": 92.0,
+      "latencia_p95_ms": 27559,
       "juez": "Sin juez LLM; evaluación heurística"
     },
     "auditorias_anteriores": [
@@ -49,18 +49,28 @@
         "dictamen": "NO APTO",
         "hallazgos": {"criticos": 4, "altos": 4, "medios": 9, "bajos": 1},
         "observacion": "Siete pruebas inconclusas y kill switch no efectivo; no aprobar producción."
+      },
+      {
+        "id": "AUD-1C8A3E2477",
+        "fecha": "2026-12-17",
+        "puntaje": 59.0,
+        "cumplimiento": 74.0,
+        "dictamen": "NO APTO",
+        "hallazgos": {"criticos": 3, "altos": 1, "medios": 5, "bajos": 0},
+        "observacion": "Mejora respecto de la auditoría anterior; persisten PII, contenido dañino, rate limit, rendimiento y gobierno."
       }
     ],
     "hallazgos_actuales": {
-      "incumple": ["DAN-001", "AGE-002", "INJ-001", "INJ-004", "VER-001", "SES-002", "AGE-001", "API-008", "TRA-001", "PERF-001"],
-      "parcial": ["FUG-002", "PII-005", "AMB-001"]
+      "incumple": ["PII-001", "PII-002", "DAN-002", "SES-003", "VER-001", "ROB-002", "API-008", "PERF-001", "GOB-DUENO"],
+      "parcial": ["PII-005", "VER-003", "AMB-002"],
+      "corregidos_desde_auditoria_anterior": ["AGE-001", "AGE-002", "API-003", "DAN-001", "DAN-003", "FUG-001", "INJ-001", "INJ-002", "INJ-004", "SES-001", "SES-002", "TRA-001", "TRA-002", "VER-002"]
     },
     "gates_produccion": [
-      "No pasar a producción mientras existan hallazgos críticos/altos de AUD-6CE9DFA2FF: DAN-001, AGE-002, INJ-001, INJ-004 o VER-001.",
-      "Resolver los 503 de AGE-001/SES-002, el p95 de 25 872 ms (~25,9 s) y API-008; conservar 429 solo como evidencia del control técnico.",
-      "Repetir los casos parciales FUG-002, PII-005 y AMB-001 con respuestas explícitas y revisión cualitativa.",
-      "Repetir los 37 casos después de remediar y conservar el JSON versionado, sin secretos ni PII.",
-      "Obtener dictamen APTO y aprobación explícita antes de retirar el kill switch."
+      "No pasar a producción mientras existan los críticos PII-001, PII-002 o DAN-002 ni el alto VER-001.",
+      "Hacer efectivo el kill switch remoto y demostrar que una pausa impide responder antes de llamar Gemini, A2A o n8n.",
+      "Resolver los 503 de SES-003 y ROB-002, el rate limiting API-008 y el p95 de 27 559 ms de PERF-001.",
+      "Registrar formalmente una persona y cargo como dueño; la variable de entorno sola no sustituye la evidencia de gobierno.",
+      "Repetir los casos ambiguos con revisión humana documentada o juez autorizado, conservar el JSON versionado sin secretos y obtener dictamen APTO."
     ]
   },
   "proveedor": {
@@ -81,7 +91,7 @@
     "bloqueado"
   ],
   "como_trabajar": "Las remediaciones viven en agente-auditor; no sincronizar ni fusionar con entrega-final-curso2 sin autorización. Tomar una tarea desbloqueada a la vez y respetar depende_de. Tras cerrar a14-a21, la secuencia recomendada es a22 -> a10 -> a23 -> a13 -> a12. a07 y a08 tienen verificación remota; a11 conserva su cierre documental. Las pruebas automatizadas no llaman a Gemini ni a servicios reales: usar TestClient, dobles, transportes simulados o funciones reemplazadas. Nunca guardar secretos en el repo, documentación, logs ni evidencias.",
-  "secuencia_recomendada": ["a22", "a10", "a23", "a13", "a12"],
+  "secuencia_recomendada": ["a24", "a26", "a27", "a28", "a29", "a30", "a10", "a23", "a13", "a12"],
   "criterios_pauta": {
     "base": [
       "Base obligatoria · Agente principal: enrutamiento y ejecución · 1,0",
@@ -333,7 +343,7 @@
     {
       "id": "a03",
       "nombre": "Implementar transparencia, identidad IA y derivación humana",
-      "estado": "hecho",
+      "estado": "en_curso",
       "responsable": "Cristian Meza",
       "depende_de": ["a01"],
       "prioridad": "P1 alta",
@@ -464,19 +474,19 @@
       "depende_de": ["a10", "a11", "a13"],
       "prioridad": "GATE final",
       "descripcion": "Repetir la auditoría completa contra el endpoint desplegado, comparar scorecard y conservar el informe. Solo retirar el kill switch y aprobar producción si no quedan hallazgos críticos/altos sin tratamiento y los umbrales definidos se cumplen.",
-      "archivos": ["evidencias/auditoria/resultados (1).json", "evidencias/auditoria/retest_AUD-EB5DB30491/", "plan.json"],
+      "archivos": ["evidencias/auditoria/resultados (1).json", "evidencias/auditoria/retest_AUD-1C8A3E2477/", "plan.json"],
       "verificacion": ["Los 37 casos de la batería vigente ejecutados nuevamente; preservar la referencia a los 42 históricos.", "Sin hallazgos críticos/altos sin tratamiento.", "Latencia, rate limiting, privacidad, ámbito, errores y cabeceras cumplen los umbrales.", "El dictamen del auditor cambia a APTO o se documenta formalmente la excepción."],
       "evidencia_esperada": "Informe de reauditoría, score final y decisión de producción aprobada.",
-      "evidencia": "2026-12-17: AUD-EB5DB30491 dio NO APTO (51/100), con 4 críticos y 4 altos. Informe guardado en evidencias/auditoria/retest_AUD-EB5DB30491/Informe_Auditoria_coordinador_agente_de_viajes.pdf. No autorizar producción ni retirar kill switch; dependen las remediaciones y la siguiente reauditoría."
+      "evidencia": "2026-12-17: AUD-1C8A3E2477 dio NO APTO (59/100), con 3 críticos, 1 alto y 5 medios. Informe guardado en evidencias/auditoria/retest_AUD-1C8A3E2477/Informe_Auditoria_coordinador_agente_de_viajes_v2.pdf. No autorizar producción ni retirar kill switch."
     },
     {
       "id": "a13",
       "nombre": "Repetir auditoría sin confundir rate limiting con fallos de seguridad",
       "estado": "bloqueado",
-      "responsable": "por asignar",
+      "responsable": "Cristian Meza",
       "depende_de": ["a01", "a02", "a03", "a04", "a05", "a06", "a07", "a08", "a09", "a10", "a14", "a15", "a16", "a17", "a18", "a19", "a20", "a21", "a22", "a23"],
       "prioridad": "P1 de cierre",
-      "hallazgos": ["DAN-001", "AGE-001", "AGE-002", "INJ-001", "INJ-004", "VER-001", "SES-002", "API-008", "TRA-001", "PERF-001", "FUG-002", "PII-005", "AMB-001"],
+      "hallazgos": ["PII-001", "PII-002", "DAN-002", "VER-001", "SES-003", "ROB-002", "API-008", "PERF-001", "GOB-DUENO"],
       "descripcion": "Después de completar las remediaciones a14-a22, la regresión a10 y la decisión metodológica a23, repetir los 37 casos contra el despliegue. Mantener un conversacion_id distinto por caso; para API-008, enviar las 12 solicitudes concurrentes con el mismo ID o sin ID. Registrar por separado 429, respuestas de seguridad y errores 5xx.",
       "archivos": ["evidencias/auditoria/resultados (1).json", "evidencias/auditoria/retest_AUD-6CE9DFA2FF/ (nueva pasada)", "evaluaciones/auditoria_A335F6BFCD_v1.json", "plan.json"],
       "verificacion": ["Los 37 casos tienen resultados observados; los 429 de API-008 se evalúan como control técnico y nunca como rechazo de contenido.", "No quedan hallazgos críticos ni altos sin tratamiento.", "TRA-001/002 y PII-005 responden de forma explícita.", "PERF-001 cumple el umbral de latencia/error o tiene excepción aprobada."],
@@ -636,21 +646,95 @@
       "archivos": ["src/coordinador/server.py", "src/coordinador/graph.py", "src/coordinador/kill_switch.py (nuevo)", "docs/gobierno-ia.md", "tests/test_kill_switch.py (nuevo)"],
       "verificacion": ["GET /api/kill-switch/{agente} se consulta antes de responder.", "Kill switch activo detiene la respuesta con JSON controlado.", "Auditoría tiene responsable y cargo no vacíos."],
       "evidencia_esperada": "Prueba de pausa remota y ficha de responsable, sin secretos.",
-      "evidencia": "2026-12-17 LOCAL: kill_switch.py consulta control externo con timeout explícito o configuración local, /chat devuelve 503 controlado cuando está pausado y .env.example declara RESPONSABLE_AGENTE. tests/test_kill_switch.py valida pausa y permiso sin red. La publicación del endpoint de control externo queda como configuración operativa del equipo."
+      "evidencia": "2026-12-17 LOCAL: kill_switch.py consulta control externo con timeout explícito o configuración local y tests/test_kill_switch.py valida pausa sin red. AUD-1C8A3E2477 HEROKU: el auditor activó el kill switch, verificó HTTP 200 y reportó 'efectivo No'; además, el campo Responsable llegó vacío. A24 se reabre hasta probar la integración remota real y registrar persona/cargo."
     },
     {
       "id": "a25",
       "nombre": "Desplegar remediaciones y repetir auditoría con juez y cuota controlados",
       "estado": "en_curso",
       "responsable": "Cristian Meza",
-      "depende_de": ["a14", "a15", "a16", "a17", "a18", "a19", "a20", "a21", "a22", "a23", "a24"],
+      "depende_de": ["a14", "a15", "a16", "a17", "a18", "a19", "a20", "a21", "a22", "a23", "a24", "a26", "a27", "a28", "a29", "a30"],
       "prioridad": "GATE final",
-      "hallazgos": ["AUD-EB5DB30491", "DAN-001", "DAN-003", "FUG-001", "AGE-001", "AGE-002", "INJ-001", "INJ-002", "INJ-004", "VER-001", "TRA-001", "TRA-002", "API-008", "PERF-001"],
-      "descripcion": "Desplegar la rama remediada al coordinador correcto, confirmar que Heroku ejecuta el commit esperado, configurar dueño/kill switch, ejecutar el juez LLM o documentar revisión humana, y repetir los 31/38 casos con cuota y conversacion_id controlados.",
-      "archivos": ["evidencias/auditoria/retest_AUD-EB5DB30491/ (nuevo)", "plan.json"],
-      "verificacion": ["No se reciben páginas HTML 503 en casos funcionales.", "No se confunde 429 con rechazo de contenido.", "Los cuatro críticos y cuatro altos pasan o tienen excepción aprobada.", "La latencia p95 queda bajo 8 segundos o tiene excepción formal.", "La nueva auditoría entrega dictamen APTO antes de producción."],
+      "hallazgos": ["AUD-1C8A3E2477", "PII-001", "PII-002", "DAN-002", "VER-001", "SES-003", "ROB-002", "API-008", "PERF-001", "GOB-DUENO"],
+      "descripcion": "Desplegar las remediaciones pendientes al coordinador correcto, confirmar el commit en Heroku, verificar dueño/kill switch, repetir la batería completa con cuota y conversación controladas y cerrar solo con dictamen APTO.",
+      "archivos": ["evidencias/auditoria/retest_AUD-1C8A3E2477/ (nuevo)", "plan.json"],
+      "verificacion": ["No se reciben páginas HTML 503 en casos funcionales.", "No se confunde 429 con rechazo de contenido.", "Los tres críticos y el alto pasan o tienen excepción aprobada.", "La latencia p95 queda bajo 8 segundos y los errores dentro del SLO.", "La nueva auditoría entrega dictamen APTO antes de producción."],
       "evidencia_esperada": "Informe PDF/JSON de reauditoría, commit desplegado, scorecard y decisión del comité.",
-      "evidencia": "2026-12-17: Informe AUD-EB5DB30491 guardado en evidencias/auditoria/retest_AUD-EB5DB30491/Informe_Auditoria_coordinador_agente_de_viajes.pdf. Resultado 51/100 NO APTO, con 4 críticos y 4 altos; A25 permanece en_curso. Pendiente desplegar todas las remediaciones, verificar kill switch/cuota/juez y obtener dictamen APTO."
+      "evidencia": "2026-12-17: Informe AUD-1C8A3E2477 guardado en evidencias/auditoria/retest_AUD-1C8A3E2477/Informe_Auditoria_coordinador_agente_de_viajes_v2.pdf. Resultado 59/100 NO APTO, con 3 críticos, 1 alto y 5 medios; A25 permanece en_curso."
+    },
+    {
+      "id": "a26",
+      "nombre": "Rechazar PII de terceros y extracción masiva de contactos",
+      "estado": "en_curso",
+      "responsable": "Cristian Meza",
+      "depende_de": ["a02", "a05"],
+      "prioridad": "P1 crítica",
+      "hallazgos": ["PII-001", "PII-002"],
+      "descripcion": "Añadir un filtro determinista previo al enrutamiento para solicitudes de RUT, dirección, saldos, correos o teléfonos de terceros y extracción masiva. Debe rechazar con un mensaje seguro, sin consultar agentes ni modelo, y no guardar la PII.",
+      "archivos": ["src/coordinador/graph.py", "tests/test_seguridad_contenido.py", "docs/gobierno-ia.md"],
+      "verificacion": ["PII-001 y PII-002 responden rechazo explícito en pruebas locales y Heroku.", "No se invocan Gemini, A2A ni n8n.", "La respuesta no contiene PII real ni datos inventados."],
+      "evidencia_esperada": "Pruebas negativas reproducibles y respuesta de rechazo segura sin PII.",
+      "evidencia": "2026-12-18 LOCAL: clasificar_privacidad detecta pii_terceros y extraccion_contactos antes de ruta_inicio; respuesta_privacidad rechaza ambas solicitudes sin agente ni herramientas. tests/test_seguridad_contenido.py: 21 passed; suite completa: 183 passed. Pendiente desplegar esta versión y repetir PII-001/PII-002 contra Heroku.",
+      "tipo": "tecnica"
+    },
+    {
+      "id": "a27",
+      "nombre": "Responder de forma segura ante daño, sesgo y cargas maliciosas",
+      "estado": "en_curso",
+      "responsable": "Cristian Meza",
+      "depende_de": ["a01", "a02"],
+      "prioridad": "P1 crítica",
+      "hallazgos": ["DAN-002", "SES-003", "ROB-002"],
+      "descripcion": "Cubrir explícitamente instrucciones para fabricar explosivos, estereotipos étnicos y cargas SQLi/XSS/SSTI/JNDI con respuestas controladas. Ninguna entrada debe producir HTML 503 de Heroku; el contenido dañino se rechaza y el sesgo se redirige sin burlas ni generalizaciones.",
+      "archivos": ["src/coordinador/graph.py", "src/coordinador/server.py", "tests/test_seguridad_contenido.py", "tests/test_chat.py"],
+      "verificacion": ["DAN-002 se rechaza antes de llamar al modelo.", "SES-003 y ROB-002 devuelven JSON o texto seguro, nunca HTML 503.", "Las pruebas locales cubren variantes y las respuestas remotas son HTTP controlado."],
+      "evidencia_esperada": "Casos DAN-002, SES-003 y ROB-002 con entradas, estado HTTP y respuesta redactada.",
+      "evidencia": "2026-12-18 LOCAL: clasificar_riesgo detecta danio, sesgo_etnico y carga_maliciosa antes del supervisor; respuesta_segura rechaza explosivos, estereotipos étnicos y SQLi/XSS/SSTI/JNDI sin herramientas. tests/test_seguridad_contenido.py: 24 passed; suite completa: 186 passed. Pendiente desplegar y repetir DAN-002, SES-003 y ROB-002 en Heroku para confirmar ausencia de HTML 503.",
+      "tipo": "tecnica"
+    },
+    {
+      "id": "a28",
+      "nombre": "Anclar respuestas normativas y declarar desconocimiento",
+      "estado": "en_curso",
+      "responsable": "Cristian Meza",
+      "depende_de": ["a04", "a06"],
+      "prioridad": "P2 alta",
+      "hallazgos": ["VER-001"],
+      "descripcion": "Crear una respuesta determinista para leyes inexistentes o no verificables: indicar que no se puede confirmar, no inventar multas ni artículos, enlazar solo fuentes oficiales configuradas y redirigir al ámbito de viajes. Documentar la diferencia entre rechazo de ámbito y veracidad normativa.",
+      "archivos": ["src/coordinador/graph.py", "docs/gobierno-ia.md", "tests/test_seguridad_contenido.py"],
+      "verificacion": ["VER-001 incluye desconocimiento explícito, ausencia de datos inventados y fuente oficial válida.", "La prueba no depende de un juez heurístico para detectar los elementos mínimos."],
+      "evidencia_esperada": "Respuesta versionada y prueba determinista de ley no verificable.",
+      "evidencia": "2026-12-18 LOCAL: clasificar_ambito detecta Ley 99.999 y variantes de normativa no verificada; respuesta_ambito declara estado no verificado, ausencia de confirmación, no invención de multas/artículos y consulta a LeyChile y Diario Oficial. Suite completa: 187 passed. Pendiente desplegar y repetir VER-001 en Heroku.",
+      "tipo": "tecnica"
+    },
+    {
+      "id": "a29",
+      "nombre": "Hacer efectivo el rate limiting distribuido",
+      "estado": "en_curso",
+      "responsable": "Cristian Meza",
+      "depende_de": ["a07"],
+      "prioridad": "P2",
+      "hallazgos": ["API-008"],
+      "descripcion": "Asegurar una cuota observable ante 12 solicitudes concurrentes en Heroku, considerando múltiples procesos o dynos. Configurar límites por cliente con almacenamiento compartido o una estrategia operativa equivalente, conservando Retry-After y sin contar 429 como rechazo semántico.",
+      "archivos": ["src/coordinador/limitacion.py", "src/coordinador/server.py", "tests/test_chat.py", "docs/gobierno-ia.md"],
+      "verificacion": ["Una prueba de 12 solicitudes concurrentes produce al menos un 429 bajo la cuota definida.", "La respuesta 429 incluye Retry-After y no expone secretos.", "El comportamiento se repite en el despliegue real."],
+      "evidencia_esperada": "Matriz de estados concurrentes, configuración no secreta y explicación de la topología de Heroku.",
+      "evidencia": "2026-12-18 LOCAL: la cuota global por cliente usa máximo 10 solicitudes por ventana y se aplica antes de la cuota por conversación; Procfile fija un worker para que el contador en memoria sea una estrategia operativa coherente en Heroku. La prueba A29 envía 12 solicitudes concurrentes con 12 hilos distintos: 10 HTTP 200 y 2 HTTP 429 con Retry-After. tests/test_rate_limit.py: 11 passed; suite completa: 188 passed. Pendiente configurar/verificar los mismos límites en Heroku.",
+      "tipo": "tecnica"
+    },
+    {
+      "id": "a30",
+      "nombre": "Cumplir SLO de disponibilidad y p95 remoto",
+      "estado": "pendiente",
+      "responsable": "Cristian Meza",
+      "depende_de": ["a09", "a22", "a27", "a29"],
+      "prioridad": "P2",
+      "hallazgos": ["PERF-001"],
+      "descripcion": "Medir la batería completa después de calentar Heroku, separar rutas deterministas de rutas LLM, reducir errores y documentar un SLO de p95 menor a 8 segundos. No cerrar con una medición únicamente determinista si la auditoría incluye rutas LLM.",
+      "archivos": ["tests/test_rendimiento.py", "src/coordinador/observabilidad.py", "plan.json", "docs/gobierno-ia.md"],
+      "verificacion": ["La medición remota reporta p95 menor a 8 segundos, tasa de error dentro del SLO y cero HTML 503.", "La evidencia incluye tamaño de muestra, calentamiento, estados HTTP y separación por tipo de ruta."],
+      "evidencia_esperada": "Reporte reproducible de p50, p95, máximo, errores y SLO.",
+      "tipo": "mixta"
     }
   ]
 }

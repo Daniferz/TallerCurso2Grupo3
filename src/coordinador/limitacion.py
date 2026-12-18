@@ -57,7 +57,7 @@ def permitir(clave: str) -> tuple[bool, int]:
 
 def permitir_cliente(cliente: str) -> tuple[bool, int]:
     """Cuota global del cliente; se revisa antes que cualquier cuota por hilo."""
-    return _permitir(f"cliente:{cliente}", _entero("RATE_LIMIT_CLIENTE", 60))
+    return _permitir(f"cliente:{cliente}", _entero("RATE_LIMIT_CLIENTE", 10))
 
 
 def permitir_anonimo(cliente: str) -> tuple[bool, int]:

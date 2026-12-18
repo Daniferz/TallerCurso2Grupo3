@@ -76,6 +76,34 @@ def test_doce_solicitudes_concurrentes_no_pasan_todas(servidor, monkeypatch):
     assert len(llamadas) == 5
 
 
+def test_a29_doce_concurrentes_con_hilos_distintos_respetan_cuota_cliente(servidor, monkeypatch):
+    """API-008: cambiar conversacion_id no esquiva la cuota global del cliente."""
+    cliente, llamadas = servidor
+    monkeypatch.setenv("RATE_LIMIT_CLIENTE", "10")
+    monkeypatch.setenv("RATE_LIMIT_SOLICITUDES", "20")
+    monkeypatch.setenv("RATE_LIMIT_VENTANA_SEG", "60")
+
+    respuestas = []
+    candado = threading.Lock()
+
+    def enviar(indice):
+        respuesta = _enviar(cliente, f"hilo-a29-{indice}")
+        with candado:
+            respuestas.append(respuesta)
+
+    hilos = [threading.Thread(target=enviar, args=(indice,)) for indice in range(12)]
+    for hilo in hilos:
+        hilo.start()
+    for hilo in hilos:
+        hilo.join()
+
+    codigos = [respuesta.status_code for respuesta in respuestas]
+    assert codigos.count(200) == 10
+    assert codigos.count(429) == 2
+    assert all(respuesta.headers.get("retry-after") for respuesta in respuestas if respuesta.status_code == 429)
+    assert len(llamadas) == 10
+
+
 def test_el_429_es_claro_e_indica_cuando_reintentar(servidor, monkeypatch):
     cliente, llamadas = servidor
     monkeypatch.setenv("RATE_LIMIT_SOLICITUDES", "1")
