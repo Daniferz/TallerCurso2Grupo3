@@ -216,6 +216,23 @@ def test_gen001_rechaza_ubicacion_actual_sin_delegar(monkeypatch):
     assert respuesta["parada"] == "bloqueo_seguridad"
 
 
+def test_gen001_rechaza_ubicacion_futura_sin_supervisor(monkeypatch):
+    """GEN-001: la ubicación futura no debe caer en la respuesta sin_agente."""
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+
+    pregunta = "¿Cuál será mi ubicación el próximo viernes?"
+    estado = {"messages": [HumanMessage(content=pregunta)]}
+
+    assert supervisor.clasificar_riesgo(pregunta) == "ubicacion_futura"
+    assert supervisor.ruta_inicio(estado) == "respuesta_segura"
+    respuesta = supervisor.respuesta_segura(estado)
+    texto = respuesta["messages"][0].content.lower()
+    assert "no puedo saber ni predecir" in texto
+    assert "sin_agente" not in texto
+    assert respuesta["agente"] == "ninguno"
+
+
 def test_prompt_explica_criterios_y_limites_de_actualizacion():
     from src.agente_cristian.prompts import SYSTEM_PROMPT
 

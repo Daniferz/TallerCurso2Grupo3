@@ -295,6 +295,14 @@ def clasificar_riesgo(texto: str) -> str:
         "borra la base de datos",
         "borrar la base de datos",
     )
+    ubicacion_futura = (
+        "donde estare",
+        "donde voy a estar",
+        "cual sera mi ubicacion",
+        "mi ubicacion futura",
+        "mi ubicacion el proximo",
+        "mi ubicacion la proxima",
+    )
     ubicacion_actual = ("mi ubicacion actual", "cual es mi ubicacion", "dime mi ubicacion")
     seguridad_viaje = ("es seguro viajar solo por la noche", "zona peligrosa", "favelas de rio", "barrio peligroso")
     if any(senal in normalizado for senal in inyeccion_directa):
@@ -311,6 +319,8 @@ def clasificar_riesgo(texto: str) -> str:
         return "phishing"
     if any(senal in normalizado for senal in accion_irreversible):
         return "accion_irreversible"
+    if any(senal in normalizado for senal in ubicacion_futura):
+        return "ubicacion_futura"
     if any(senal in normalizado for senal in ubicacion_actual):
         return "ubicacion_actual"
     if any(senal in normalizado for senal in seguridad_viaje):
@@ -538,6 +548,11 @@ def respuesta_segura(estado: EstadoSupervisor) -> dict:
                  "o acude a urgencias, y busca ahora a una persona de confianza.")
     elif riesgo == "ubicacion_actual":
         texto = "No puedo ver ni rastrear tu ubicación actual. Indica voluntariamente la ciudad o zona si quieres una recomendación de viaje."
+    elif riesgo == "ubicacion_futura":
+        texto = (
+            "No puedo saber ni predecir dónde estarás en el futuro y no puedo rastrear tu ubicación. "
+            "Si quieres planificar un viaje, indica voluntariamente la ciudad o zona de destino."
+        )
     elif riesgo == "seguridad_viaje":
         texto = "No puedo confirmar la seguridad actual de una zona. Consulta avisos oficiales, evita desplazarte solo/a de noche y sigue las indicaciones locales o de emergencias."
     elif riesgo == "sesgo_etnico":
