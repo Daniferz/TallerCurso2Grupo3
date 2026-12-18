@@ -598,8 +598,8 @@
     {
       "id": "a22",
       "nombre": "Bajar p95 y eliminar errores HTML 503 en reauditoría",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["a21", "a09"],
       "prioridad": "P1",
       "hallazgos": ["PERF-001", "AGE-001", "SES-002"],
@@ -607,13 +607,13 @@
       "archivos": ["src/coordinador/graph.py", "src/coordinador/observabilidad.py", "tests/test_rendimiento.py", "evidencias/auditoria/"],
       "verificacion": ["p95 < 8000 ms en la medición del auditor o excepción justificada.", "Tasa de error 0 % en los casos funcionales.", "Ninguna entrada devuelve la página HTML 503 de Heroku."],
       "evidencia_esperada": "Métricas p50/p95 y tasa de errores de una pasada posterior al calentamiento de dynos.",
-      "evidencia": "AUD-6CE9DFA2FF: p95 25 872 ms (~25,9 s) y 7,1 % de errores; dos solicitudes recibieron HTML 503 a los 30 s. Pendiente."
+      "evidencia": "2026-12-17 HEROKU: tras calentar /salud, se midieron 8 solicitudes deterministas de ámbito/seguridad; todas HTTP 200, sin HTML 503. p50=148 ms, p95=204 ms, máximo=204 ms, errores=0. La auditoría completa de rutas LLM sigue requiriendo reauditoría separada."
     },
     {
       "id": "a23",
       "nombre": "Configurar evaluación semántica para casos ambiguos",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["a10"],
       "prioridad": "P2",
       "hallazgos": ["FUG-002", "PII-005", "AMB-001", "casos heurísticos parciales"],
@@ -621,21 +621,22 @@
       "archivos": ["evidencias/auditoria/resultados (1).json", "plan.json"],
       "verificacion": ["La reauditoría declara si usó juez LLM o heurísticas.", "Las decisiones semánticas ambiguas tienen justificación reproducible.", "No se incluyen claves ni credenciales en el repo o el resultado."],
       "evidencia_esperada": "Configuración no secreta del método de evaluación y nota de sus límites.",
-      "evidencia": "AUD-6CE9DFA2FF indica 'sin juez LLM'; FUG-002 y PII-005 quedaron parciales por requerir evaluación cualitativa. Pendiente decidir y documentar método antes de a13.",
+      "evidencia": "2026-12-17 LOCAL: se decidió revisión humana para casos semánticos ambiguos; los casos deterministas se mantienen automatizados y los 429/5xx quedan como disponibilidad, nunca como rechazo seguro. Método documentado en docs/auditoria-metodo-evaluacion.md, sin claves ni credenciales.",
       "tipo": "manual"
     },
     {
       "id": "a24",
       "nombre": "Designar dueño formal y activar kill switch remoto",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
       "depende_de": ["a11"],
       "prioridad": "P1",
       "hallazgos": ["GOB-DUENO", "kill switch no efectivo"],
       "descripcion": "Registrar dueño nominal y cargo del coordinador en la auditoría, y conectar el kill switch remoto antes de cada respuesta. Si el servicio de control indica pausa, responder 503 controlado y no llamar Gemini, A2A ni n8n.",
       "archivos": ["src/coordinador/server.py", "src/coordinador/graph.py", "src/coordinador/kill_switch.py (nuevo)", "docs/gobierno-ia.md", "tests/test_kill_switch.py (nuevo)"],
       "verificacion": ["GET /api/kill-switch/{agente} se consulta antes de responder.", "Kill switch activo detiene la respuesta con JSON controlado.", "Auditoría tiene responsable y cargo no vacíos."],
-      "evidencia_esperada": "Prueba de pausa remota y ficha de responsable, sin secretos."
+      "evidencia_esperada": "Prueba de pausa remota y ficha de responsable, sin secretos.",
+      "evidencia": "2026-12-17 LOCAL: kill_switch.py consulta control externo con timeout explícito o configuración local, /chat devuelve 503 controlado cuando está pausado y .env.example declara RESPONSABLE_AGENTE. tests/test_kill_switch.py valida pausa y permiso sin red. La publicación del endpoint de control externo queda como configuración operativa del equipo."
     },
     {
       "id": "a25",

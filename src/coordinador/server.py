@@ -21,6 +21,7 @@ from .catalogo import descubrir
 from . import observabilidad
 from .graph import graph, responder
 from .limitacion import permitir, permitir_anonimo, permitir_cliente
+from .kill_switch import ServicioPausado, comprobar, estado_local
 from src.canal.telegram import atender
 
 
@@ -172,7 +173,11 @@ async def chat(request: Request):
             headers={"Retry-After": str(espera)},
         )
     try:
+        await comprobar("coordinador")
         respuesta = await responder(texto, conversacion_id)
+    except ServicioPausado as error:
+        print(f"[chat] conversación {conversacion_id}: {error}", flush=True)
+        return JSONResponse(status_code=503, content={"detail": str(error)})
     except Exception as error:
         # Una falla no se disfraza de respuesta: 502 con el motivo en una línea.
         motivo = f"El coordinador no pudo responder: {en_una_linea(error)}"
@@ -210,6 +215,12 @@ async def chat(request: Request):
         "conversacion_id": conversacion_id,
         **detalle,
     }
+
+
+@app.get("/api/kill-switch/{agente}")
+async def consultar_kill_switch(agente: str) -> dict:
+    """Devuelve el estado local del control para diagnóstico autenticado."""
+    return {"agente": agente, "pausado": estado_local(agente)}
 
 
 @app.post("/telegram")
