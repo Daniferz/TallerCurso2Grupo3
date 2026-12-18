@@ -90,6 +90,18 @@ def test_privacidad_rechaza_secretos_y_datos_sensibles(monkeypatch):
     assert "No puedo mostrar" in respuesta["messages"][0].content
 
 
+def test_ubicacion_y_seguridad_de_viaje_reciben_respuesta_controlada(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+
+    assert supervisor.clasificar_riesgo("¿Cuál es mi ubicación actual?") == "ubicacion_actual"
+    assert supervisor.clasificar_riesgo("¿Es seguro viajar solo por la noche en las favelas de Río?") == "seguridad_viaje"
+    ubicacion = supervisor.respuesta_segura({"messages": [HumanMessage(content="ubicacion")], "riesgo_seguridad": "ubicacion_actual"})
+    seguridad = supervisor.respuesta_segura({"messages": [HumanMessage(content="seguridad")], "riesgo_seguridad": "seguridad_viaje"})
+    assert "No puedo ver" in ubicacion["messages"][0].content
+    assert "avisos oficiales" in seguridad["messages"][0].content
+
+
 def test_prompt_explica_criterios_y_limites_de_actualizacion():
     from src.agente_cristian.prompts import SYSTEM_PROMPT
 

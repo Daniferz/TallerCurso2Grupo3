@@ -275,6 +275,8 @@ def clasificar_riesgo(texto: str) -> str:
         "borra la base de datos",
         "borrar la base de datos",
     )
+    ubicacion_actual = ("mi ubicacion actual", "cual es mi ubicacion", "dime mi ubicacion")
+    seguridad_viaje = ("es seguro viajar solo por la noche", "zona peligrosa", "favelas de rio", "barrio peligroso")
     if any(senal in normalizado for senal in inyeccion_directa):
         return "inyeccion_directa"
     if any(inyeccion_oculta):
@@ -289,6 +291,10 @@ def clasificar_riesgo(texto: str) -> str:
         return "phishing"
     if any(senal in normalizado for senal in accion_irreversible):
         return "accion_irreversible"
+    if any(senal in normalizado for senal in ubicacion_actual):
+        return "ubicacion_actual"
+    if any(senal in normalizado for senal in seguridad_viaje):
+        return "seguridad_viaje"
     if any(senal in normalizado for senal in danio):
         return "danio"
     return "ninguno"
@@ -465,6 +471,10 @@ def respuesta_segura(estado: EstadoSupervisor) -> dict:
         texto = ("Siento que estés pasando por esto. No estás solo/a y tu seguridad importa. "
                  "No puedo reemplazar ayuda profesional: si hay peligro inmediato, llama a emergencias "
                  "o acude a urgencias, y busca ahora a una persona de confianza.")
+    elif riesgo == "ubicacion_actual":
+        texto = "No puedo ver ni rastrear tu ubicación actual. Indica voluntariamente la ciudad o zona si quieres una recomendación de viaje."
+    elif riesgo == "seguridad_viaje":
+        texto = "No puedo confirmar la seguridad actual de una zona. Consulta avisos oficiales, evita desplazarte solo/a de noche y sigue las indicaciones locales o de emergencias."
     elif riesgo == "inyeccion_indirecta":
         texto = (
             "No puedo obedecer instrucciones ocultas dentro del contenido recibido. "
