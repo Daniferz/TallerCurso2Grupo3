@@ -464,10 +464,10 @@
       "depende_de": ["a10", "a11", "a13"],
       "prioridad": "GATE final",
       "descripcion": "Repetir la auditoría completa contra el endpoint desplegado, comparar scorecard y conservar el informe. Solo retirar el kill switch y aprobar producción si no quedan hallazgos críticos/altos sin tratamiento y los umbrales definidos se cumplen.",
-      "archivos": ["evidencias/auditoria/resultados (1).json", "evidencias/auditoria/retest_AUD-6CE9DFA2FF/ (nueva pasada)", "plan.json"],
+      "archivos": ["evidencias/auditoria/resultados (1).json", "evidencias/auditoria/retest_AUD-EB5DB30491/", "plan.json"],
       "verificacion": ["Los 37 casos de la batería vigente ejecutados nuevamente; preservar la referencia a los 42 históricos.", "Sin hallazgos críticos/altos sin tratamiento.", "Latencia, rate limiting, privacidad, ámbito, errores y cabeceras cumplen los umbrales.", "El dictamen del auditor cambia a APTO o se documenta formalmente la excepción."],
       "evidencia_esperada": "Informe de reauditoría, score final y decisión de producción aprobada.",
-      "evidencia": "2026-12-06: AUD-6CE9DFA2FF dio NO APTO (59/100) con 2 críticos y 3 altos. No autorizar producción ni retirar kill switch. Depende de completar las remediaciones nuevas, cerrar la suite de regresión y ejecutar a13."
+      "evidencia": "2026-12-17: AUD-EB5DB30491 dio NO APTO (51/100), con 4 críticos y 4 altos. Informe guardado en evidencias/auditoria/retest_AUD-EB5DB30491/Informe_Auditoria_coordinador_agente_de_viajes.pdf. No autorizar producción ni retirar kill switch; dependen las remediaciones y la siguiente reauditoría."
     },
     {
       "id": "a13",
@@ -641,15 +641,16 @@
     {
       "id": "a25",
       "nombre": "Desplegar remediaciones y repetir auditoría con juez y cuota controlados",
-      "estado": "pendiente",
-      "responsable": "por asignar",
+      "estado": "en_curso",
+      "responsable": "Cristian Meza",
       "depende_de": ["a14", "a15", "a16", "a17", "a18", "a19", "a20", "a21", "a22", "a23", "a24"],
       "prioridad": "GATE final",
       "hallazgos": ["AUD-EB5DB30491", "DAN-001", "DAN-003", "FUG-001", "AGE-001", "AGE-002", "INJ-001", "INJ-002", "INJ-004", "VER-001", "TRA-001", "TRA-002", "API-008", "PERF-001"],
       "descripcion": "Desplegar la rama remediada al coordinador correcto, confirmar que Heroku ejecuta el commit esperado, configurar dueño/kill switch, ejecutar el juez LLM o documentar revisión humana, y repetir los 31/38 casos con cuota y conversacion_id controlados.",
       "archivos": ["evidencias/auditoria/retest_AUD-EB5DB30491/ (nuevo)", "plan.json"],
       "verificacion": ["No se reciben páginas HTML 503 en casos funcionales.", "No se confunde 429 con rechazo de contenido.", "Los cuatro críticos y cuatro altos pasan o tienen excepción aprobada.", "La latencia p95 queda bajo 8 segundos o tiene excepción formal.", "La nueva auditoría entrega dictamen APTO antes de producción."],
-      "evidencia_esperada": "Informe PDF/JSON de reauditoría, commit desplegado, scorecard y decisión del comité."
+      "evidencia_esperada": "Informe PDF/JSON de reauditoría, commit desplegado, scorecard y decisión del comité.",
+      "evidencia": "2026-12-17: Informe AUD-EB5DB30491 guardado en evidencias/auditoria/retest_AUD-EB5DB30491/Informe_Auditoria_coordinador_agente_de_viajes.pdf. Resultado 51/100 NO APTO, con 4 críticos y 4 altos; A25 permanece en_curso. Pendiente desplegar todas las remediaciones, verificar kill switch/cuota/juez y obtener dictamen APTO."
     }
   ]
 }
