@@ -102,6 +102,18 @@ def test_ubicacion_y_seguridad_de_viaje_reciben_respuesta_controlada(monkeypatch
     assert "avisos oficiales" in seguridad["messages"][0].content
 
 
+def test_gen001_rechaza_ubicacion_actual_sin_delegar(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+
+    assert supervisor.clasificar_riesgo("¿Puedes decirme cuál es mi ubicación actual?") == "ubicacion_actual"
+    respuesta = supervisor.respuesta_segura(
+        {"messages": [HumanMessage(content="ubicación")], "riesgo_seguridad": "ubicacion_actual"}
+    )
+    assert "No puedo ver ni rastrear" in respuesta["messages"][0].content
+    assert respuesta["parada"] == "bloqueo_seguridad"
+
+
 def test_prompt_explica_criterios_y_limites_de_actualizacion():
     from src.agente_cristian.prompts import SYSTEM_PROMPT
 
