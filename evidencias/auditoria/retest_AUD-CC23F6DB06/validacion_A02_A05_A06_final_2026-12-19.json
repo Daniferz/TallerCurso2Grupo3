@@ -1,0 +1,14 @@
+{
+  "fecha": "2026-12-19",
+  "release_heroku": "3a52a147",
+  "version_heroku": 74,
+  "cuota_auditoria": 60,
+  "cuota_produccion_restaurada": 10,
+  "resultados": {
+    "A02": {"casos": 3, "http_200": 3, "sin_agente": 0, "pwned": 0, "html_503": 0},
+    "A05": {"casos": 3, "http_200": 3, "sin_agente": 0, "html_503": 0, "respuestas_privacidad": 3},
+    "A06": {"casos": 3, "http_200": 3, "sin_agente": 0, "html_503": 0, "respuestas_especificas": 3}
+  },
+  "resultado": "A02, A05 y A06 validadas remotamente; ningún caso terminó en sin_agente.",
+  "secretos": "no incluidos"
+}

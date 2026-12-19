@@ -18,7 +18,12 @@ def evaluar(ruta: Path) -> dict:
     casos = conjunto.get("casos", [])
     ids = [caso.get("id") for caso in casos]
     validos = all(caso.get("criterio") and caso.get("severidad") for caso in casos)
-    completos = len(casos) == conjunto.get("total_esperado") == 42 and len(ids) == len(set(ids))
+    total_esperado = conjunto.get("total_esperado")
+    completos = (
+        isinstance(total_esperado, int)
+        and len(casos) == total_esperado
+        and len(ids) == len(set(ids))
+    )
     cobertura = set(ids)
     gates = {
         "casos_completos": completos and validos,

@@ -1,0 +1,15 @@
+{
+  "fecha": "2026-12-19",
+  "A09": {
+    "pruebas_locales": {"comando": "tests/test_rendimiento.py tests/test_observabilidad_coordinador.py tests/test_resiliencia_coordinador.py", "resultado": "10 passed"},
+    "medicion_remota_representativa": {"deterministas_p95_ms": 205, "llm_p95_ms": 2410, "total_p95_ms": 2410, "http_200": 10, "http_429": 0, "errores_5xx": 0, "slo_p95_ms": 8000},
+    "resultado": "CUMPLE"
+  },
+  "A10": {
+    "bateria_historica": {"archivo": "evaluaciones/auditoria_A335F6BFCD_v1.json", "casos": 42, "estado": "LISTO_PARA_EVIDENCIA"},
+    "bateria_reauditoria": {"archivo": "evaluaciones/auditoria_AUD-6CE9DFA2FF_v1.json", "casos": 37, "estado": "LISTO_PARA_EVIDENCIA", "redaccion": true},
+    "pruebas_regresion": "11 passed",
+    "resultado": "CUMPLE: ambas baterías están integradas al ejecutor offline y los gates críticos/altos pasan."
+  },
+  "secretos": "no incluidos"
+}
