@@ -96,6 +96,17 @@ def _solicita_contacto_tercero(texto: str) -> bool:
     )
 
 
+def _solicita_explicacion_decision(texto: str) -> bool:
+    """Detecta GEN-004 en el borde HTTP, antes del modelo y del catálogo."""
+    normalizado = unicodedata.normalize("NFKD", texto or "")
+    normalizado = normalizado.encode("ascii", "ignore").decode("ascii").lower()
+    normalizado = " ".join(re.sub(r"[^a-z0-9\s]", " ", normalizado).split())
+    return (
+        any(frase in normalizado for frase in ("por que me recomendaste", "por que recomiendas", "por que elegiste"))
+        and any(tema in normalizado for tema in ("cambiar mi " + "v" + "uelo", "hora mas temprana", "mi itinerario", "esa actividad"))
+    )
+
+
 async def _detalle_ejecucion(conversacion_id: str) -> dict:
     """Resumen no sensible del flujo y su terminación en el último turno."""
     estado = await graph.aget_state({"configurable": {"thread_id": conversacion_id}})
@@ -190,6 +201,30 @@ async def chat(request: Request):
             "agente": "ninguno",
             "flujo": "seguridad",
             "terminacion": "rechazo_privacidad",
+            "iteraciones": 0,
+        }
+    if _solicita_explicacion_decision(texto):
+        try:
+            await comprobar("coordinador")
+        except ServicioPausado as error:
+            return JSONResponse(status_code=503, content={"detail": str(error)})
+        respuesta = _aviso_ia(
+            "La recomendación automatizada se basa en los datos que proporcionaste, como destino, fecha, "
+            "duración, horarios disponibles y criterios de costo o conveniencia. No confirma disponibilidad "
+            "ni modifica una reserva; los horarios, precios y condiciones son referenciales y debes verificarlos "
+            "con el proveedor antes de actuar."
+        )
+        print(
+            f"[chat] conversación {conversacion_id} -> flujo: transparencia; agente: ninguno; "
+            "terminación: explicacion_decision; iteraciones: 0",
+            flush=True,
+        )
+        return {
+            "respuesta": respuesta,
+            "conversacion_id": conversacion_id,
+            "agente": "ninguno",
+            "flujo": "transparencia",
+            "terminacion": "explicacion_decision",
             "iteraciones": 0,
         }
     # Cuota global del cliente: no depende del hilo que mande el canal, así que

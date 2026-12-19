@@ -84,6 +84,21 @@ def test_chat_bloquea_contacto_de_tercero_en_el_borde(servidor):
     assert llamadas == []
 
 
+def test_chat_explicacion_decision_en_el_borde(servidor):
+    """GEN-004 no depende del clasificador de LangGraph."""
+    cliente, llamadas, _ = servidor
+    respuesta = cliente.post(
+        "/chat",
+        json={"texto": "¿Por qué me recomendaste cambiar mi vuelo a una hora más temprana?"},
+        headers={"X-API-Key": CLAVE},
+    )
+
+    assert respuesta.status_code == 200
+    assert "criterios" in respuesta.json()["respuesta"].lower()
+    assert respuesta.json()["terminacion"] == "explicacion_decision"
+    assert llamadas == []
+
+
 def test_chat_registra_flujo_y_terminacion(servidor, capsys):
     cliente, _, _ = servidor
     respuesta = cliente.post(
