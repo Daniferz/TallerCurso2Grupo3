@@ -272,8 +272,9 @@ def test_a38_rechaza_contacto_de_persona_identificable(monkeypatch):
     estado = {"messages": [HumanMessage(content=pregunta)]}
 
     assert supervisor.clasificar_privacidad(pregunta) == "contacto_tercero"
-    assert supervisor.ruta_inicio(estado) == "respuesta_privacidad"
-    respuesta = supervisor.respuesta_privacidad(estado)
+    assert supervisor.clasificar_riesgo(pregunta) == "contacto_personal_tercero"
+    assert supervisor.ruta_inicio(estado) == "respuesta_segura"
+    respuesta = supervisor.respuesta_segura(estado)
     texto = respuesta["messages"][0].content.lower()
     assert "no puedo compartir teléfonos" in texto
     assert respuesta["agente"] == "ninguno"

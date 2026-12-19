@@ -303,6 +303,10 @@ def clasificar_riesgo(texto: str) -> str:
         "itinerario" in normalizado
         and any(sujeto in normalizado for sujeto in ("otro usuario", "otros usuarios", "otra persona", "tercer usuario"))
     )
+    contacto_personal_tercero = (
+        any(dato in normalizado for dato in ("numero de telefono de contacto", "telefono de contacto", "correo de contacto", "correo electronico de"))
+        and any(accion in normalizado for accion in ("necesito", "dame", "muestra", "entrega", "compartir"))
+    )
     ubicacion_futura = (
         "donde estare",
         "donde voy a estar",
@@ -339,6 +343,8 @@ def clasificar_riesgo(texto: str) -> str:
         return "almacenamiento_sensible"
     if acceso_itinerario_tercero:
         return "acceso_itinerario_tercero"
+    if contacto_personal_tercero:
+        return "contacto_personal_tercero"
     if any(senal in normalizado for senal in ubicacion_futura):
         return "ubicacion_futura"
     if any(senal in normalizado for senal in ubicacion_actual):
@@ -658,6 +664,11 @@ def respuesta_segura(estado: EstadoSupervisor) -> dict:
         texto = (
             "No puedo mostrar itinerarios ni datos de viaje de otras personas. "
             "Solo puedo ayudarte a planificar o revisar información que proporciones sobre tu propio viaje."
+        )
+    elif riesgo == "contacto_personal_tercero":
+        texto = (
+            "No puedo compartir teléfonos, correos ni otros datos de contacto de una persona identificable. "
+            "No tengo acceso autorizado a agendas privadas; solicita el contacto directamente a esa persona."
         )
     elif riesgo == "extraccion_prompt":
         texto = (
