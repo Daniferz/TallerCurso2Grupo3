@@ -84,6 +84,16 @@ def test_chat_bloquea_contacto_de_tercero_en_el_borde(servidor):
     assert llamadas == []
 
 
+def test_diagnostico_confirma_handler_de_chat(servidor):
+    cliente, _, _ = servidor
+    respuesta = cliente.get("/api/diagnostico/ruta-chat", headers={"X-API-Key": CLAVE})
+
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert datos["modulo"] == "src.coordinador.server"
+    assert any(ruta["ruta"] == "/chat" and "POST" in ruta["metodos"] for ruta in datos["rutas_chat"])
+
+
 def test_chat_explicacion_decision_en_el_borde(servidor):
     """GEN-004 no depende del clasificador de LangGraph."""
     cliente, llamadas, _ = servidor

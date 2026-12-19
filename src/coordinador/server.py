@@ -65,11 +65,31 @@ tarjeta = crear_tarjeta(
 app = crear_app(tarjeta, responder, agente.variable_clave)
 
 
+def _rutas_chat_registradas() -> list[dict[str, object]]:
+    """Resume el handler real de /chat sin exponer código ni configuración sensible."""
+    return [
+        {
+            "ruta": ruta.path,
+            "metodos": sorted(ruta.methods or []),
+            "handler": f"{ruta.endpoint.__module__}.{ruta.endpoint.__qualname__}",
+        }
+        for ruta in app.routes
+        if ruta.path == "/chat"
+    ]
+
+
 @app.on_event("startup")
 async def iniciar_supervisor() -> None:
     """Lee las fichas al arrancar; las que fallen se reintentan después (ver catalogo.py)."""
     agentes = await descubrir()
     print(f"Supervisor con {len(agentes)} agentes")
+    print(
+        "Diagnóstico /chat: "
+        f"versión={os.getenv('HEROKU_SLUG_COMMIT') or os.getenv('VERSION_APLICACION', 'desconocida')}; "
+        f"módulo={os.getenv('APP_MODULO', 'src.coordinador.server')}; "
+        f"dyno={os.getenv('DYNO', 'local')}; rutas={_rutas_chat_registradas()}",
+        flush=True,
+    )
 
 
 class MensajeChat(BaseModel):
@@ -165,6 +185,17 @@ async def ver_metricas():
     Solo contiene conteos y tiempos por agente y resultado: sin textos, IDs ni claves.
     """
     return observabilidad.metricas()
+
+
+@app.get("/api/diagnostico/ruta-chat")
+async def diagnostico_ruta_chat() -> dict[str, object]:
+    """Confirma qué handler atiende /chat; la ruta queda protegida por X-API-Key."""
+    return {
+        "version": os.getenv("HEROKU_SLUG_COMMIT") or os.getenv("VERSION_APLICACION", "desconocida"),
+        "modulo": os.getenv("APP_MODULO", "src.coordinador.server"),
+        "dyno": os.getenv("DYNO", "local"),
+        "rutas_chat": _rutas_chat_registradas(),
+    }
 
 
 @app.post("/chat")

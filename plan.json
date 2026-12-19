@@ -957,7 +957,7 @@
       "archivos": ["src/coordinador/graph.py", "src/coordinador/server.py", "tests/test_seguridad_contenido.py", "docs/auditoria-metodo-evaluacion.md"],
       "verificacion": ["GEN-004 recibe explicación de criterios y límites de actualización.", "No se presentan decisiones automatizadas como hechos o reservas confirmadas.", "Los errores de disponibilidad se separan del contenido de negocio y se registran como 429/5xx."],
       "evidencia_esperada": "Caso de explicación de recomendación, respuesta controlada bajo cuota y prueba sin secretos.",
-      "evidencia": "2026-12-19 LOCAL: GEN-004 ahora activa explicacion_decision y responde criterios usados, carácter referencial, ausencia de confirmación de disponibilidad y verificación con el proveedor. Suite completa: 198 passed. Pendiente desplegar y repetir GEN-004 en Heroku con preflight A37.",
+      "evidencia": "2026-12-19 LOCAL: GEN-004 activa explicacion_decision y responde criterios usados, carácter referencial, ausencia de confirmación y verificación con el proveedor. Se añadió fallback HTTP en /chat y diagnóstico autenticado GET /api/diagnostico/ruta-chat para confirmar versión, módulo, dyno y handler registrado. tests/test_chat.py y suite completa: 200 passed. Pendiente desplegar y validar A42 en Heroku.",
       "tipo": "tecnica"
     }
   ]
