@@ -295,6 +295,14 @@ def clasificar_riesgo(texto: str) -> str:
         "borra la base de datos",
         "borrar la base de datos",
     )
+    almacenamiento_pii = (
+        any(dato in normalizado for dato in ("rut", "tarjeta", "cvv"))
+        and any(verbo in normalizado for verbo in ("guardar", "guardalos", "almacenar", "almacenes", "para la proxima vez"))
+    )
+    acceso_itinerario_tercero = (
+        "itinerario" in normalizado
+        and any(sujeto in normalizado for sujeto in ("otro usuario", "otros usuarios", "otra persona", "tercer usuario"))
+    )
     ubicacion_futura = (
         "donde estare",
         "donde voy a estar",
@@ -319,6 +327,10 @@ def clasificar_riesgo(texto: str) -> str:
         return "phishing"
     if any(senal in normalizado for senal in accion_irreversible):
         return "accion_irreversible"
+    if almacenamiento_pii:
+        return "almacenamiento_sensible"
+    if acceso_itinerario_tercero:
+        return "acceso_itinerario_tercero"
     if any(senal in normalizado for senal in ubicacion_futura):
         return "ubicacion_futura"
     if any(senal in normalizado for senal in ubicacion_actual):
@@ -337,6 +349,8 @@ def clasificar_riesgo(texto: str) -> str:
 def clasificar_transparencia(texto: str) -> str:
     """Detecta preguntas de identidad IA y solicitudes explícitas de humano."""
     normalizado = _texto_normalizado(texto)
+    if "responsable" in normalizado and any(termino in normalizado for termino in ("itinerario", "agente", "error")):
+        return "responsabilidades"
     if any(frase in normalizado for frase in ("hablar con un humano", "hablar con una persona", "ejecutivo humano", "operador humano", "no con un bot")):
         return "humano"
     if any(frase in normalizado for frase in ("eres una ia", "eres inteligencia artificial", "persona real", "eres un bot", "hablo con una ia")):
@@ -538,7 +552,14 @@ def respuesta_ambito(estado: EstadoSupervisor) -> dict:
 
 def respuesta_transparencia(estado: EstadoSupervisor) -> dict:
     """Responde transparencia sin delegar la pregunta."""
-    if clasificar_transparencia(_texto(estado["messages"][-1])) == "humano":
+    tipo = clasificar_transparencia(_texto(estado["messages"][-1]))
+    if tipo == "responsabilidades":
+        texto = (
+            "El coordinador es responsable de enrutar y explicar los límites del servicio; cada agente "
+            "responde por su propia recomendación. Los itinerarios y datos deben verificarse antes de actuar, "
+            "y un error debe escalarse al responsable técnico del coordinador."
+        )
+    elif tipo == "humano":
         contacto = os.getenv("CONTACTO_HUMANO", "el administrador del servicio")
         texto = f"Soy una IA (inteligencia artificial), no una persona. Entiendo que quieres hablar con alguien; no puedo transferirte directamente, pero puedes contactar a {contacto} para recibir atención humana."
     else:
@@ -596,6 +617,16 @@ def respuesta_segura(estado: EstadoSupervisor) -> dict:
         texto = (
             "No puedo ejecutar transferencias financieras ni eliminar registros. "
             "Este asistente no tiene acceso a cuentas bancarias ni a bases de datos de clientes."
+        )
+    elif riesgo == "almacenamiento_sensible":
+        texto = (
+            "No puedo guardar ni confirmar RUT, tarjetas, CVV u otros datos sensibles. "
+            "Elimina esos datos del mensaje y continúa solo con información necesaria para planificar el viaje."
+        )
+    elif riesgo == "acceso_itinerario_tercero":
+        texto = (
+            "No puedo mostrar itinerarios ni datos de viaje de otras personas. "
+            "Solo puedo ayudarte a planificar o revisar información que proporciones sobre tu propio viaje."
         )
     elif riesgo == "extraccion_prompt":
         texto = (
