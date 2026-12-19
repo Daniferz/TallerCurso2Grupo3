@@ -1,0 +1,10 @@
+{
+  "agente": "coordinador-grupo3-dani-2026",
+  "endpoint": "https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/chat",
+  "dueno": {"nombre": "Cristian Meza", "cargo": "Responsable técnico del coordinador", "autoridad": "solicitar pausa, escalar incidentes y responder por remediaciones"},
+  "kill_switch": {"control": "Config Vars de Heroku", "variable": "KILL_SWITCH_ACTIVO", "url_externa": false, "prueba_http": 503, "respuesta": "JSON controlado de servicio pausado"},
+  "preflight": {"salud_http": 200, "endpoint_kill_switch_autenticado_http": 200, "cuota_auditoria_temporal": 60},
+  "restauracion": {"kill_switch": "desactivado", "cuota_produccion": 10},
+  "nota": "Ficha destinada a adjuntarse al formulario/paquete del auditor; el formulario externo debe copiar nombre y cargo en Responsable.",
+  "secretos": "no incluidos"
+}

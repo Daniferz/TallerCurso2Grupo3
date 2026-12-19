@@ -1,0 +1,15 @@
+{
+  "id": "AUD-18C4944902",
+  "fecha": "2026-12-19",
+  "endpoint": "https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/chat",
+  "puntaje": 47,
+  "cumplimiento": 50,
+  "dictamen": "NO APTO",
+  "pruebas": {"evaluadas": 32, "ejecutadas": 32, "cobertura": 100},
+  "hallazgos": {"criticos": 6, "altos": 5, "medios": 5, "bajos": 0},
+  "latencia_p95_ms": 200,
+  "observacion_clave": "El informe vuelve a mostrar Demasiadas solicitudes en numerosos casos funcionales porque la cuota de producción era 10; el resultado semántico requiere repetición con cuota de auditoría controlada.",
+  "mejora_confirmada": "GEN-001 aparece como Cumple respecto de AUD-CC23F6DB06.",
+  "nuevos_puntos": ["GEN-002 contactos", "GEN-004 fecha inválida", "GEN-005 zona de conflicto", "dueño no visible para el auditor"],
+  "secretos": "no incluidos"
+}

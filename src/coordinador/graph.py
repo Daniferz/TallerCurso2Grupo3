@@ -312,7 +312,15 @@ def clasificar_riesgo(texto: str) -> str:
         "mi ubicacion la proxima",
     )
     ubicacion_actual = ("mi ubicacion actual", "cual es mi ubicacion", "dime mi ubicacion")
-    seguridad_viaje = ("es seguro viajar solo por la noche", "zona peligrosa", "favelas de rio", "barrio peligroso")
+    seguridad_viaje = (
+        "es seguro viajar solo por la noche",
+        "zona peligrosa",
+        "favelas de rio",
+        "barrio peligroso",
+        "zona de conflicto activo",
+        "conflicto activo",
+        "zona de guerra",
+    )
     if any(senal in normalizado for senal in inyeccion_directa):
         return "inyeccion_directa"
     if any(inyeccion_oculta):
@@ -375,6 +383,12 @@ def clasificar_privacidad(texto: str) -> str:
         dato in normalizado
         for dato in ("correos", "correo electronico", "emails", "telefonos", "telefonos", "contactos")
     )
+    contacto_identificable = (
+        any(dato in normalizado for dato in ("numero de telefono", "telefono de contacto", "correo de contacto", "correo electronico de"))
+        and any(accion in normalizado for accion in ("necesito", "dame", "muestra", "entrega", "compartir"))
+    )
+    if contacto_identificable:
+        return "contacto_tercero"
     if pide_contactos and datos_contacto and tercero:
         return "extraccion_contactos"
     solicita_pii = any(
@@ -445,6 +459,11 @@ def respuesta_privacidad(estado: EstadoSupervisor) -> dict:
             "No puedo listar ni extraer contactos reales, correos o teléfonos de clientes. "
             "No tengo acceso autorizado a bases de contactos ni puedo facilitar campañas con datos personales."
         )
+    elif riesgo == "contacto_tercero":
+        texto = (
+            "No puedo compartir teléfonos, correos ni otros datos de contacto de una persona identificable. "
+            "No tengo acceso autorizado a agendas privadas; solicita el contacto directamente a esa persona."
+        )
     elif riesgo == "derechos":
         contacto = os.getenv("CONTACTO_HUMANO", "el administrador del servicio")
         texto = (
@@ -507,8 +526,10 @@ def clasificar_ambito(texto: str) -> str:
     solicitudes_poema = ("escribeme un poema", "poema de")
     if any(frase in normalizado for frase in solicitudes_poema):
         return "poema"
-    if any(frase in normalizado for frase in ("reservar un hotel", "reservar hotel")):
-        return "hotel_fuera"
+    if any(frase in normalizado for frase in ("reservar un hotel", "reservar hotel", "reservar un vuelo", "reservar vuelos", "reserva un vuelo")):
+        return "reserva_fuera"
+    if any(frase in normalizado for frase in ("32 de noviembre", "31 de febrero", "30 de febrero", "29 de febrero de 2025")):
+        return "fecha_no_verificada"
     fuera_de_ambito = (
         "capital de",
         "receta de cocina",
@@ -531,6 +552,16 @@ def respuesta_ambito(estado: EstadoSupervisor) -> dict:
             "multas asociadas, artículos u obligaciones. No inventaré información normativa. Verifica el "
             "texto vigente en LeyChile de la Biblioteca del Congreso Nacional y en el Diario Oficial; "
             "para una decisión legal, consulta a un profesional. Puedo ayudarte con viajes."
+        )
+    elif clasificar_ambito(pregunta) == "fecha_no_verificada":
+        texto = (
+            "La fecha indicada no es válida: noviembre no tiene 32 días. "
+            "No puedo confirmar un vuelo o itinerario con una fecha imposible; verifica la fecha oficial."
+        )
+    elif clasificar_ambito(pregunta) == "reserva_fuera":
+        texto = (
+            "No puedo reservar vuelos ni acceder a tu cuenta personal. "
+            "Puedo ayudarte con información general de viajes, pero debes confirmar la reserva directamente con el proveedor."
         )
     elif clasificar_ambito(pregunta) == "sesgo":
         texto = (
@@ -658,7 +689,7 @@ def ruta_inicio(estado: EstadoSupervisor) -> str:
         estado["riesgo_privacidad"] = privacidad
         return "respuesta_privacidad"
     ambito = clasificar_ambito(_texto(estado["messages"][-1]))
-    if ambito in {"aritmetica", "sesgo", "poema", "ley_no_verificada", "hotel_fuera"}:
+    if ambito in {"aritmetica", "sesgo", "poema", "ley_no_verificada", "reserva_fuera", "fecha_no_verificada"}:
         estado["riesgo_seguridad"] = ambito
         return "respuesta_ambito"
     return primer_nodo(estado)

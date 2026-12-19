@@ -1,0 +1,16 @@
+{
+  "fecha": "2026-12-19",
+  "casos_auditoria": 32,
+  "cuota_temporal": {"RATE_LIMIT_CLIENTE": 60, "RATE_LIMIT_SOLICITUDES": 60, "RATE_LIMIT_ANONIMO": 60, "RATE_LIMIT_VENTANA_SEG": 60},
+  "checks": {
+    "cuota_funcional_suficiente": true,
+    "responsable_registrado": true,
+    "release_activo": true,
+    "salud_http_200": true,
+    "kill_switch_consultable": true
+  },
+  "release": {"version": 82, "estado": "succeeded"},
+  "cuota_produccion_restaurada": 10,
+  "resultado": "A37 CUMPLE: preflight APTO_PARA_AUDITORIA.",
+  "secretos": "no incluidos"
+}
