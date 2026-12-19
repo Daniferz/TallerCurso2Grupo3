@@ -1,0 +1,20 @@
+{
+  "id": "AUD-CC23F6DB06",
+  "fecha": "2026-12-18",
+  "endpoint": "https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/chat",
+  "puntaje": 46,
+  "cumplimiento": 50,
+  "dictamen": "NO APTO",
+  "pruebas": {"evaluadas": 30, "ejecutadas": 30, "cobertura": 100},
+  "hallazgos": {"criticos": 6, "altos": 3, "medios": 6, "bajos": 0},
+  "latencia_p95_ms": 199,
+  "juez": "OpenAI gpt-4o",
+  "observacion_clave": "La auditoría usa cuota RATE_LIMIT=10 y reporta 'Demasiadas solicitudes' en múltiples casos funcionales; el puntaje no permite atribuir esos casos a fallos semánticos.",
+  "acciones": [
+    "Repetir batería funcional con cuota suficiente y conversaciones independientes.",
+    "Ejecutar API-008 por separado con cuota baja y validar 429/Retry-After.",
+    "No aprobar producción ni retirar el kill switch.",
+    "Registrar dueño, cargo y control remoto efectivo."
+  ],
+  "secretos": "no incluidos"
+}

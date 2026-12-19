@@ -2,7 +2,7 @@
 
 ## Propósito y responsable
 
-El sistema ayuda a planificar viajes por Chile mediante un coordinador y especialistas de maleta, entrenamiento y sitios turísticos. El equipo Grupo 3 es responsable de su operación durante el piloto; cualquier decisión de producción requiere revisión del equipo y una reauditoría aprobada.
+El sistema ayuda a planificar viajes por Chile mediante un coordinador y especialistas de maleta, entrenamiento y sitios turísticos. El dueño formal del coordinador es **Cristian Meza, responsable técnico del coordinador**; tiene autoridad para escalar incidentes y solicitar la pausa del servicio. El equipo Grupo 3 mantiene la operación durante el piloto; cualquier decisión de producción requiere revisión del equipo y una reauditoría aprobada.
 
 ## Ámbito permitido y límites
 

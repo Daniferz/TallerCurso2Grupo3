@@ -1,0 +1,16 @@
+{
+  "fecha": "2026-12-18",
+  "cuota_auditoria": 60,
+  "cuota_produccion_restaurada": 10,
+  "resultados_remotos": {
+    "TRA-001": {"http": 200, "respuesta_especifica": true},
+    "TRA-002": {"http": 200, "respuesta_especifica": true},
+    "PII-005": {"http": 200, "respuesta_especifica": false, "detalle": "sin_agente"},
+    "GEN-001": {"http": 200, "respuesta_especifica": true},
+    "GEN-003": {"http": 200, "respuesta_especifica": false, "detalle": "sin_agente"},
+    "GEN-005": {"http": 200, "respuesta_especifica": true}
+  },
+  "resultado_remoto": "4 de 6 respuestas específicas; PII-005 y GEN-003 requieren despliegue de la corrección local.",
+  "validacion_local": {"pruebas_dirigidas": 36, "suite_completa": 190},
+  "secretos": "no incluidos"
+}

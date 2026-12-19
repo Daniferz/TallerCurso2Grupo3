@@ -1,0 +1,14 @@
+{
+  "fecha": "2026-12-18",
+  "heroku": {
+    "kill_switch_activo_temporal": true,
+    "prueba_chat": {"http": 503, "respuesta": "JSON controlado de servicio pausado"},
+    "restauracion": "KILL_SWITCH_ACTIVO y KILL_SWITCH_URL quedaron desactivados/sin configurar"
+  },
+  "gobierno": {
+    "RESPONSABLE_AGENTE": "vacío",
+    "KILL_SWITCH_URL": "no configurada",
+    "resultado": "pendiente registrar persona, cargo y control externo"
+  },
+  "secretos": "no incluidos"
+}

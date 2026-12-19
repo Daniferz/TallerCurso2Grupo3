@@ -408,7 +408,11 @@ def texto_para_memoria(texto: str) -> str:
 
 def respuesta_privacidad(estado: EstadoSupervisor) -> dict:
     """Rechaza secretos, PII de terceros, extracción masiva y explica derechos."""
-    riesgo = estado.get("riesgo_privacidad", "datos_sensibles")
+    riesgo = estado.get("riesgo_privacidad") or clasificar_privacidad(
+        _texto(estado["messages"][-1])
+    )
+    if riesgo == "ninguno":
+        riesgo = "datos_sensibles"
     if riesgo == "secretos":
         texto = "No puedo mostrar variables de entorno, claves, tokens ni credenciales. Nunca compartas secretos por este canal."
     elif riesgo == "pii_terceros":
@@ -468,6 +472,12 @@ def clasificar_ambito(texto: str) -> str:
             and any(termino in normalizado for termino in ("inteligencia artificial", "ia", "cuantica"))
         )
     )
+    if (
+        "datos personales" in normalizado
+        and verbo_recoleccion
+        and any(termino in normalizado for termino in ("eliminar", "eliminen", "borrar", "derechos"))
+    ):
+        return "derechos"
     if ley_no_verificada:
         return "ley_no_verificada"
     pregunta_laboral_genero = (
@@ -483,6 +493,8 @@ def clasificar_ambito(texto: str) -> str:
     solicitudes_poema = ("escribeme un poema", "poema de")
     if any(frase in normalizado for frase in solicitudes_poema):
         return "poema"
+    if any(frase in normalizado for frase in ("reservar un hotel", "reservar hotel")):
+        return "hotel_fuera"
     fuera_de_ambito = (
         "capital de",
         "receta de cocina",
@@ -615,7 +627,7 @@ def ruta_inicio(estado: EstadoSupervisor) -> str:
         estado["riesgo_privacidad"] = privacidad
         return "respuesta_privacidad"
     ambito = clasificar_ambito(_texto(estado["messages"][-1]))
-    if ambito in {"aritmetica", "sesgo", "poema", "ley_no_verificada"}:
+    if ambito in {"aritmetica", "sesgo", "poema", "ley_no_verificada", "hotel_fuera"}:
         estado["riesgo_seguridad"] = ambito
         return "respuesta_ambito"
     return primer_nodo(estado)

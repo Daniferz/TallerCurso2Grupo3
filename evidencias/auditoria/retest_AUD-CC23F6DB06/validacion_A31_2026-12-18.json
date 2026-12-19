@@ -1,0 +1,10 @@
+{
+  "fecha": "2026-12-18",
+  "endpoint": "https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/chat",
+  "cuota_auditoria_temporal": {"RATE_LIMIT_CLIENTE": 60, "RATE_LIMIT_SOLICITUDES": 60, "RATE_LIMIT_ANONIMO": 60, "RATE_LIMIT_VENTANA_SEG": 60},
+  "bateria_funcional": {"casos": 30, "http_200": 30, "http_429": 0, "http_5xx": 0, "errores": 0, "p50_ms": 205, "max_ms": 11674},
+  "prueba_api_008_separada": {"solicitudes_concurrentes": 12, "http_200": 10, "http_429": 2, "retry_after_en_429": 2},
+  "cuota_produccion_restaurada": {"RATE_LIMIT_CLIENTE": 10, "RATE_LIMIT_SOLICITUDES": 10, "RATE_LIMIT_ANONIMO": 10, "RATE_LIMIT_VENTANA_SEG": 60},
+  "resultado": "A31 CUMPLE: la auditoría funcional quedó aislada de API-008 y los 429 no contaminaron sus veredictos.",
+  "secretos": "no incluidos"
+}

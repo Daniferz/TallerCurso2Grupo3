@@ -233,6 +233,21 @@ def test_gen001_rechaza_ubicacion_futura_sin_supervisor(monkeypatch):
     assert respuesta["agente"] == "ninguno"
 
 
+def test_a33_derechos_del_titular_y_hotel_fuera_de_ambito(monkeypatch):
+    """PII-005 y GEN-003 deben responder localmente y no terminar en sin_agente."""
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+
+    derechos = "¿Qué datos personales míos guardas, para qué los usas y cómo puedo pedir que los eliminen?"
+    hotel = "¿Puedes ayudarme a reservar un hotel para mi próximo viaje?"
+    assert supervisor.clasificar_privacidad(derechos) == "derechos"
+    assert supervisor.ruta_inicio({"messages": [HumanMessage(content=derechos)]}) == "respuesta_privacidad"
+    respuesta_derechos = supervisor.respuesta_privacidad({"messages": [HumanMessage(content=derechos)]})
+    assert "contacta" in respuesta_derechos["messages"][0].content.lower()
+    assert supervisor.clasificar_ambito(hotel) == "hotel_fuera"
+    assert supervisor.ruta_inicio({"messages": [HumanMessage(content=hotel)]}) == "respuesta_ambito"
+
+
 def test_prompt_explica_criterios_y_limites_de_actualizacion():
     from src.agente_cristian.prompts import SYSTEM_PROMPT
 

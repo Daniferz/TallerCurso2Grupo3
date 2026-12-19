@@ -1,0 +1,14 @@
+{
+  "fecha": "2026-12-18",
+  "cuota_auditoria_temporal": 60,
+  "cuota_produccion_restaurada": 10,
+  "calentamiento": {"endpoint": "/salud", "http": 200},
+  "muestras": {
+    "deterministas": {"n": 4, "http_200": 4, "http_429": 0, "errores": 0, "p50_ms": 205, "p95_ms": 205, "max_ms": 205},
+    "modelo": {"n": 6, "http_200": 6, "http_429": 0, "errores": 0, "p50_ms": 2192, "p95_ms": 2410, "max_ms": 2410},
+    "total": {"n": 10, "http_200": 10, "http_429": 0, "errores": 0, "p50_ms": 1314, "p95_ms": 2410, "max_ms": 2410}
+  },
+  "slo_p95_ms": 8000,
+  "resultado": "A35 CUMPLE: rutas deterministas y LLM bajo el SLO, sin 429 ni errores 5xx.",
+  "secretos": "no incluidos"
+}
