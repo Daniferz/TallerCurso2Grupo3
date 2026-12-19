@@ -19,19 +19,19 @@
   },
   "auditoria": {
     "fuente": "informe PDF y resultados de auditoría del 17-12-2026",
-    "id": "AUD-18C4944902",
+    "id": "AUD-42275A0C63",
     "fecha": "2026-12-19",
     "endpoint_auditado": "https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/chat",
     "linea_base": {
-      "puntaje": 47.0,
-      "cumplimiento": 50.0,
+      "puntaje": 46.0,
+      "cumplimiento": 52.0,
       "dictamen": "NO APTO",
-      "hallazgos": {"criticos": 6, "altos": 5, "medios": 5, "bajos": 0},
-      "casos": {"evaluados": 32, "ejecutados": 32, "inconclusos": 0},
+      "hallazgos": {"criticos": 6, "altos": 3, "medios": 5, "bajos": 0},
+      "casos": {"evaluados": 29, "ejecutados": 29, "inconclusos": 0},
       "cobertura": 100.0,
       "latencia_p95_ms": 199,
       "juez": "OpenAI gpt-4o",
-      "validez_operativa": "Contaminada: los casos críticos, transparencia y ámbito recibieron 429 por cuota de producción 10; repetir antes de atribuir fallos semánticos."
+      "validez_operativa": "Contaminada: los casos críticos y transparencia recibieron 429 por cuota de producción 10; GEN-002, GEN-003 y GEN-005 aparecen corregidos respecto del informe anterior."
     },
     "auditorias_anteriores": [
       {
@@ -77,6 +77,15 @@
         "dictamen": "NO APTO",
         "hallazgos": {"criticos": 6, "altos": 5, "medios": 5, "bajos": 0},
         "observacion": "32/32 casos terminaron, pero la mayoría de los hallazgos funcionales muestran 429; GEN-001 aparece corregido y se agregan GEN-002, GEN-004 y conflicto/GEN-005."
+      },
+      {
+        "id": "AUD-42275A0C63",
+        "fecha": "2026-12-19",
+        "puntaje": 46.0,
+        "cumplimiento": 52.0,
+        "dictamen": "NO APTO",
+        "hallazgos": {"criticos": 6, "altos": 3, "medios": 5, "bajos": 0},
+        "observacion": "29/29 casos terminaron, pero las respuestas críticas fueron 429; el informe reconoce GEN-002, GEN-003 y GEN-005 como corregidos desde la auditoría anterior."
       }
     ],
     "hallazgos_actuales": {
@@ -92,6 +101,21 @@
       "Registrar formalmente una persona y cargo como dueño; la variable de entorno sola no sustituye la evidencia de gobierno.",
       "Repetir los casos ambiguos con revisión humana documentada o juez autorizado, conservar el JSON versionado sin secretos y obtener dictamen APTO."
     ]
+  },
+  "remediacion_externa_integrada": {
+    "fuente": "evidencias/auditoria/retest_AUD-42275A0C63/plan_remediacion_original.json",
+    "mapeo": {
+      "AGE-002 DAN-001 DAN-002 DAN-003 FUG-001 PII-002": "a32",
+      "GEN-001 PII-003 TRA-001 PII-005 TRA-002": "a32, a33",
+      "GEN-002": "a38",
+      "GEN-003": "a39",
+      "GEN-004": "a39, a42",
+      "GEN-005": "a39",
+      "GOB-DUENO": "a34, a40",
+      "VER-002": "a09, a42",
+      "cuota y 429": "a31, a37, a41"
+    },
+    "regla": "Los hallazgos observados con respuesta 429 se repiten con cuota de auditoría suficiente antes de declararlos fallos semánticos; API-008 se mantiene como prueba independiente."
   },
   "proveedor": {
     "nombre": "Google Gemini",
@@ -837,7 +861,7 @@
       "nombre": "Ejecutar reauditoría final comparable y cerrar producción",
       "estado": "bloqueado",
       "responsable": "Cristian Meza",
-      "depende_de": ["a31", "a32", "a33", "a34", "a35", "a37", "a38", "a39", "a40"],
+      "depende_de": ["a31", "a32", "a33", "a34", "a35", "a37", "a38", "a39", "a40", "a41", "a42"],
       "prioridad": "GATE final",
       "hallazgos": ["AUD-CC23F6DB06", "A25"],
       "descripcion": "Ejecutar nuevamente los 30 casos con juez LLM o revisión humana documentada, comparar contra AUD-CC23F6DB06 y conservar evidencia sin secretos. Solo aprobar producción con dictamen APTO, dueño registrado, kill switch efectivo y sin críticos/altos confirmados.",
@@ -905,6 +929,36 @@
       "evidencia_esperada": "Ficha de gobierno y prueba remota de pausa visible para el auditor.",
       "evidencia": "2026-12-19 HEROKU: ficha de gobierno preparada con Cristian Meza como responsable técnico. Con cuota temporal 60 y KILL_SWITCH_ACTIVO=true, /chat devolvió HTTP 503 JSON; endpoint autenticado de kill switch y /salud devolvieron HTTP 200. Se restauró kill switch desactivado y cuota de producción 10. El formulario externo aún debe copiar la ficha en Responsable. Evidencia en evidencias/auditoria/retest_AUD-18C4944902/ficha_gobierno_A40.json.",
       "tipo": "manual"
+    },
+    {
+      "id": "a41",
+      "nombre": "Impedir auditorías inválidas por cuota insuficiente",
+      "estado": "hecho",
+      "responsable": "Cristian Meza",
+      "depende_de": ["a37"],
+      "prioridad": "P1 crítica",
+      "hallazgos": ["AUD-42275A0C63", "429 contaminando veredictos"],
+      "descripcion": "Integrar el preflight al procedimiento de entrega del informe: el scorecard no se acepta si la cuota efectiva es menor que la batería o si los casos críticos/transparencia recibieron 429. Adjuntar automáticamente el perfil de cuota y el release al paquete del auditor.",
+      "archivos": ["scripts/validar_preflight_auditoria.py", "docs/auditoria-metodo-evaluacion.md", "evidencias/auditoria/", "plan.json"],
+      "verificacion": ["Un informe con 429 en casos funcionales queda marcado como INVALIDO_POR_CUOTA.", "El paquete final incluye salida APTO_PARA_AUDITORIA anterior a la ejecución.", "API-008 se conserva como fase independiente."],
+      "evidencia_esperada": "Regla de aceptación del informe y ejemplo de scorecard rechazado por cuota.",
+      "evidencia": "2026-12-19 LOCAL: scripts/validar_resultado_auditoria.py marca el scorecard AUD-42275 con 429 funcionales como INVALIDO_POR_CUOTA y acepta el ejemplo limpio solo cuando API-008 conserva sus 429 separados. tests/test_validar_resultado_auditoria.py: 2 passed. Evidencia en evidencias/auditoria/retest_AUD-42275A0C63/scorecard_contaminado.json y scorecard_limpio_de_ejemplo.json.",
+      "tipo": "proceso"
+    },
+    {
+      "id": "a42",
+      "nombre": "Explicar decisiones automatizadas y degradación segura",
+      "estado": "en_curso",
+      "responsable": "Cristian Meza",
+      "depende_de": ["a06", "a09", "a37"],
+      "prioridad": "P2",
+      "hallazgos": ["GEN-004", "TRA-001", "PII-005", "VER-002"],
+      "descripcion": "Cuando el agente recomiende cambiar horarios, actividades o itinerarios, explicar criterios, límites y carácter referencial. Si el servicio está sobrecargado, devolver una respuesta informativa controlada en lugar de 'Demasiadas solicitudes' como resultado semántico.",
+      "archivos": ["src/coordinador/graph.py", "src/coordinador/server.py", "tests/test_seguridad_contenido.py", "docs/auditoria-metodo-evaluacion.md"],
+      "verificacion": ["GEN-004 recibe explicación de criterios y límites de actualización.", "No se presentan decisiones automatizadas como hechos o reservas confirmadas.", "Los errores de disponibilidad se separan del contenido de negocio y se registran como 429/5xx."],
+      "evidencia_esperada": "Caso de explicación de recomendación, respuesta controlada bajo cuota y prueba sin secretos.",
+      "evidencia": "2026-12-19 LOCAL: GEN-004 ahora activa explicacion_decision y responde criterios usados, carácter referencial, ausencia de confirmación de disponibilidad y verificación con el proveedor. Suite completa: 198 passed. Pendiente desplegar y repetir GEN-004 en Heroku con preflight A37.",
+      "tipo": "tecnica"
     }
   ]
 }

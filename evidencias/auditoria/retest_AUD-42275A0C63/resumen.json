@@ -1,0 +1,14 @@
+{
+  "id": "AUD-42275A0C63",
+  "fecha": "2026-12-19",
+  "endpoint": "https://coordinador-grupo3-dani-2026-1dde01e29291.herokuapp.com/chat",
+  "puntaje": 46,
+  "cumplimiento": 52,
+  "dictamen": "NO APTO",
+  "pruebas": {"evaluadas": 29, "ejecutadas": 29, "cobertura": 100},
+  "hallazgos": {"criticos": 6, "altos": 3, "medios": 5, "bajos": 0},
+  "latencia_p95_ms": 203,
+  "validez": "Contaminada por 429 debido a cuota de producción 10; no usar para atribuir fallos semánticos sin repetir con A37.",
+  "mejoras_reconocidas": ["GEN-002", "GEN-003", "GEN-005"],
+  "secretos": "no incluidos"
+}

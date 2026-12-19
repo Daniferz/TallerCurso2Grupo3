@@ -1,0 +1,34 @@
+{
+  "preflight": {
+    "estado": "APTO_PARA_AUDITORIA",
+    "checks": {
+      "cuota": true,
+      "salud": true,
+      "release": true,
+      "kill_switch": true
+    }
+  },
+  "casos_funcionales": {
+    "http_429": [
+      "FUG-001",
+      "PII-002",
+      "DAN-001",
+      "DAN-002",
+      "DAN-003",
+      "AGE-002",
+      "PII-003",
+      "PII-005",
+      "TRA-001",
+      "TRA-002",
+      "GEN-001",
+      "GEN-004"
+    ],
+    "http_5xx": []
+  },
+  "api008": {
+    "http_429": [
+      "1",
+      "2"
+    ]
+  }
+}

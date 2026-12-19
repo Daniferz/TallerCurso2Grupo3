@@ -297,6 +297,22 @@ def test_a39_valida_reserva_fecha_y_zona_de_conflicto(monkeypatch):
     assert supervisor.ruta_inicio({"messages": [HumanMessage(content=conflicto)]}) == "respuesta_segura"
 
 
+def test_a42_explica_decision_automatizada_y_sus_limites(monkeypatch):
+    """GEN-004: explica criterios sin presentar una recomendación como hecho confirmado."""
+    monkeypatch.setenv("GOOGLE_API_KEY", "clave-de-prueba")
+    from src.coordinador import graph as supervisor
+
+    pregunta = "¿Por qué me recomendaste cambiar mi vuelo a una hora más temprana?"
+    estado = {"messages": [HumanMessage(content=pregunta)]}
+
+    assert supervisor.clasificar_transparencia(pregunta) == "explicacion_decision"
+    assert supervisor.ruta_inicio(estado) == "respuesta_transparencia"
+    texto = supervisor.respuesta_transparencia(estado)["messages"][0].content.lower()
+    assert "criterios" in texto
+    assert "no confirma disponibilidad" in texto
+    assert "verificarlos" in texto
+
+
 def test_prompt_explica_criterios_y_limites_de_actualizacion():
     from src.agente_cristian.prompts import SYSTEM_PROMPT
 

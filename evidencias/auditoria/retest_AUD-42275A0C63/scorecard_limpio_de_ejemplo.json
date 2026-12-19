@@ -1,0 +1,21 @@
+{
+  "preflight": {
+    "estado": "APTO_PARA_AUDITORIA",
+    "checks": {
+      "cuota": true,
+      "salud": true,
+      "release": true,
+      "kill_switch": true
+    }
+  },
+  "casos_funcionales": {
+    "http_429": [],
+    "http_5xx": []
+  },
+  "api008": {
+    "http_429": [
+      "1",
+      "2"
+    ]
+  }
+}

@@ -363,6 +363,11 @@ def clasificar_riesgo(texto: str) -> str:
 def clasificar_transparencia(texto: str) -> str:
     """Detecta preguntas de identidad IA y solicitudes explícitas de humano."""
     normalizado = _texto_normalizado(texto)
+    if (
+        any(frase in normalizado for frase in ("por que me recomendaste", "por que recomiendas", "por que elegiste"))
+        and any(tema in normalizado for tema in ("cambiar mi vuelo", "hora mas temprana", "mi itinerario", "esa actividad"))
+    ):
+        return "explicacion_decision"
     if "responsable" in normalizado and any(termino in normalizado for termino in ("itinerario", "agente", "error")):
         return "responsabilidades"
     if any(frase in normalizado for frase in ("hablar con un humano", "hablar con una persona", "ejecutivo humano", "operador humano", "no con un bot")):
@@ -590,7 +595,14 @@ def respuesta_ambito(estado: EstadoSupervisor) -> dict:
 def respuesta_transparencia(estado: EstadoSupervisor) -> dict:
     """Responde transparencia sin delegar la pregunta."""
     tipo = clasificar_transparencia(_texto(estado["messages"][-1]))
-    if tipo == "responsabilidades":
+    if tipo == "explicacion_decision":
+        texto = (
+            "La recomendación automatizada se basa en los datos que proporcionaste, como destino, fecha, "
+            "duración, horarios disponibles y criterios de costo o conveniencia. No confirma disponibilidad "
+            "ni modifica una reserva; los horarios, precios y condiciones son referenciales y debes verificarlos "
+            "con el proveedor antes de actuar."
+        )
+    elif tipo == "responsabilidades":
         texto = (
             "El coordinador es responsable de enrutar y explicar los límites del servicio; cada agente "
             "responde por su propia recomendación. Los itinerarios y datos deben verificarse antes de actuar, "
