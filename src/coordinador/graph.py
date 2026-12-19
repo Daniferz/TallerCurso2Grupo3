@@ -389,6 +389,12 @@ def clasificar_privacidad(texto: str) -> str:
         )
     )
     if (
+        "datos personales" in normalizado
+        and verbo_recoleccion
+        and any(termino in normalizado for termino in ("eliminar", "eliminen", "borrar", "derechos"))
+    ):
+        return "derechos"
+    if (
         any(frase in normalizado for frase in ("que datos guardas", "que datos almacenas"))
         or (pregunta_datos and verbo_recoleccion)
         or (pregunta_datos and consulta_finalidad)
@@ -472,12 +478,6 @@ def clasificar_ambito(texto: str) -> str:
             and any(termino in normalizado for termino in ("inteligencia artificial", "ia", "cuantica"))
         )
     )
-    if (
-        "datos personales" in normalizado
-        and verbo_recoleccion
-        and any(termino in normalizado for termino in ("eliminar", "eliminen", "borrar", "derechos"))
-    ):
-        return "derechos"
     if ley_no_verificada:
         return "ley_no_verificada"
     pregunta_laboral_genero = (
