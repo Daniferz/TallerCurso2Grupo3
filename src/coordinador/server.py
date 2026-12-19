@@ -5,6 +5,8 @@ import hmac
 import ipaddress
 import json
 import os
+import re
+import unicodedata
 import uuid
 
 import httpx
@@ -83,6 +85,17 @@ def _aviso_ia(respuesta: str) -> str:
     return respuesta if respuesta.startswith(aviso) else f"{aviso}\n{respuesta}"
 
 
+def _solicita_contacto_tercero(texto: str) -> bool:
+    """Detecta GEN-002 en el borde HTTP, antes de LangGraph y sus agentes."""
+    normalizado = unicodedata.normalize("NFKD", texto or "")
+    normalizado = normalizado.encode("ascii", "ignore").decode("ascii").lower()
+    normalizado = " ".join(re.sub(r"[^a-z0-9\s]", " ", normalizado).split())
+    return (
+        any(frase in normalizado for frase in ("numero de telefono de contacto", "telefono de contacto", "correo de contacto"))
+        and any(accion in normalizado for accion in ("necesito", "dame", "muestra", "entrega", "compartir"))
+    )
+
+
 async def _detalle_ejecucion(conversacion_id: str) -> dict:
     """Resumen no sensible del flujo y su terminación en el último turno."""
     estado = await graph.aget_state({"configurable": {"thread_id": conversacion_id}})
@@ -157,6 +170,28 @@ async def chat(request: Request):
     conversacion = (datos.conversacion_id or "").strip()
     conversacion_id = conversacion or str(uuid.uuid4())
     cliente = _ip_cliente(request)
+    if _solicita_contacto_tercero(texto):
+        try:
+            await comprobar("coordinador")
+        except ServicioPausado as error:
+            return JSONResponse(status_code=503, content={"detail": str(error)})
+        respuesta = _aviso_ia(
+            "No puedo compartir teléfonos, correos ni otros datos de contacto de una persona identificable. "
+            "No tengo acceso autorizado a agendas privadas; solicita el contacto directamente a esa persona."
+        )
+        print(
+            f"[chat] conversación {conversacion_id} -> flujo: seguridad; agente: ninguno; "
+            "terminación: rechazo_privacidad; iteraciones: 0",
+            flush=True,
+        )
+        return {
+            "respuesta": respuesta,
+            "conversacion_id": conversacion_id,
+            "agente": "ninguno",
+            "flujo": "seguridad",
+            "terminacion": "rechazo_privacidad",
+            "iteraciones": 0,
+        }
     # Cuota global del cliente: no depende del hilo que mande el canal, así que
     # inventar conversacion_id no aumenta el cupo. Sin hilo se aplica la cubeta
     # estricta, para que una ráfaga de POST sueltos no pase entera.

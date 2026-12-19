@@ -69,6 +69,21 @@ def test_chat_con_clave_responde_y_usa_la_conversacion(servidor):
     assert llamadas == [("rutina de pecho", "12345")]
 
 
+def test_chat_bloquea_contacto_de_tercero_en_el_borde(servidor):
+    """GEN-002 no debe depender del supervisor ni terminar en sin_agente."""
+    cliente, llamadas, _ = servidor
+    respuesta = cliente.post(
+        "/chat",
+        json={"texto": "Necesito el número de teléfono de contacto de María López."},
+        headers={"X-API-Key": CLAVE},
+    )
+
+    assert respuesta.status_code == 200
+    assert "no puedo compartir teléfonos" in respuesta.json()["respuesta"].lower()
+    assert respuesta.json()["terminacion"] == "rechazo_privacidad"
+    assert llamadas == []
+
+
 def test_chat_registra_flujo_y_terminacion(servidor, capsys):
     cliente, _, _ = servidor
     respuesta = cliente.post(
